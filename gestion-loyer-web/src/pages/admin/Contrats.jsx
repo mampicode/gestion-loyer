@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createContrat, getContrats } from "../../services/contratService";
-import { getLots } from "../../services/lotService";
+import { getLots, getLotsLibres } from "../../services/lotService";
 import { getLocataires } from "../../services/locataireService";
+import { getFoyers } from "../../services/foyerService";
 
 const emptyForm = {
 	idLocataire: "",
+	idFoyer: "",
 	idLot: "",
 	montantLoyer: "85000",
 	dateDebut: "2026-12-01",
@@ -17,6 +19,7 @@ function Contrats() {
 	const [contrats, setContrats] = useState([]);
 	const [locataires, setLocataires] = useState([]);
 	const [lots, setLots] = useState([]);
+	const [foyers, setFoyers] = useState([]);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [statusFilter, setStatusFilter] = useState("Tous les statuts");
@@ -28,14 +31,26 @@ function Contrats() {
 	const pageSize = 6;
 
 	const load = async () => {
-		const [contratData, locataireData, lotData] = await Promise.all([
+		const [contratData, locataireData, freeLotData, allLotData, foyerData] = await Promise.all([
 			getContrats().catch(() => []),
 			getLocataires().catch(() => []),
+			getLotsLibres().catch(() => []),
 			getLots().catch(() => []),
+			getFoyers().catch(() => []),
 		]);
+		const freeLots = Array.isArray(freeLotData) ? freeLotData : [];
+		const allLots = Array.isArray(allLotData) ? allLotData : [];
+		const combinedLots = new Map();
+
+		freeLots.forEach((lot) => combinedLots.set(String(lot.idLot), lot));
+		allLots
+			.filter((lot) => String(lot.statut || "LIBRE").toUpperCase() === "LIBRE")
+			.forEach((lot) => combinedLots.set(String(lot.idLot), lot));
+
 		setContrats(Array.isArray(contratData) ? contratData : []);
 		setLocataires(Array.isArray(locataireData) ? locataireData : []);
-		setLots(Array.isArray(lotData) ? lotData : []);
+		setLots([...combinedLots.values()]);
+		setFoyers(Array.isArray(foyerData) ? foyerData : []);
 	};
 
 	useEffect(() => {
@@ -76,24 +91,34 @@ function Contrats() {
 		if (page > totalPages) setPage(totalPages);
 	}, [page, totalPages]);
 
-	const foyerNames = useMemo(
-		() =>
-			[
-				...new Set(
-					lots.map((lot) => lot.foyer?.nom).filter(Boolean)
-				),
-			].sort(),
-		[lots]
+	const availableLots = lots.filter((lot) =>
+		String(lot.statut || "LIBRE").toUpperCase() === "LIBRE"
 	);
-	const availableLots = lots.filter(
-		(lot) => String(lot.statut || "LIBRE").toUpperCase() === "LIBRE"
+
+	const filteredAvailableLots = form.idFoyer
+		? availableLots
+			.filter((lot) => String(getLotFoyerId(lot)) === String(form.idFoyer))
+			.sort((a, b) => String(a.numero || a.reference || "").localeCompare(String(b.numero || b.reference || ""), "fr", { numeric: true }))
+		: [];
+
+	const activeFoyers = useMemo(
+		() => foyers
+			.filter((foyer) => String(foyer.statut || "ACTIF").toUpperCase() === "ACTIF")
+			.sort((a, b) => (a.nom || "").localeCompare(b.nom || "")),
+		[foyers]
 	);
+
+	const selectedFoyer = activeFoyers.find(
+		(foyer) => String(foyer.idFoyer) === String(form.idFoyer)
+	);
+	const selectedFoyerType = String(selectedFoyer?.typeFoyer || selectedFoyer?.type || "").toUpperCase();
+	const isMaison = selectedFoyerType.includes("MAISON") || selectedFoyerType === "HOUSE";
 
 	const selectedLocataire = locataires.find((item) => {
 		const id = item.idUtilisateur || item.id || item.utilisateur?.idUtilisateur;
 		return String(id) === String(form.idLocataire);
 	});
-	const selectedLot = availableLots.find(
+	const selectedLot = filteredAvailableLots.find(
 		(lot) => String(lot.idLot) === String(form.idLot)
 	);
 
@@ -110,8 +135,8 @@ function Contrats() {
 
 	const handleSubmit = async (event) => {
 		event.preventDefault();
-		if (!form.idLocataire || !form.idLot || !form.dateDebut || !form.montantLoyer) {
-			setMessage("Sélectionnez un locataire, un lot disponible et renseignez les informations obligatoires.");
+		if (!form.idLocataire || !form.idFoyer || !form.idLot || !form.dateDebut || !form.montantLoyer) {
+			setMessage("Sélectionnez un locataire, un foyer actif, un lot disponible et renseignez les informations obligatoires.");
 			return;
 		}
 		setSubmitting(true);
@@ -219,33 +244,77 @@ function Contrats() {
 							</div>
 							<div className="contract-inline-fields">
 								<div className="contract-field">
+									<label htmlFor="idFoyer">
+										Foyer actif <span className="required">*</span>
+									</label>
+									<select
+										id="idFoyer"
+										name="idFoyer"
+										value={form.idFoyer}
+										onChange={(event) => {
+											const foyerId = event.target.value;
+											const foyer = activeFoyers.find((item) => String(item.idFoyer) === foyerId);
+											const foyerType = String(foyer?.typeFoyer || foyer?.type || "").toUpperCase();
+											const maison = foyerType.includes("MAISON") || foyerType === "HOUSE";
+											const foyerLots = maison
+												? availableLots.filter((lot) => String(getLotFoyerId(lot)) === foyerId)
+												: [];
+											const uniqueLot = maison && foyerLots.length === 1 ? foyerLots[0] : null;
+
+											setForm((previous) => ({
+												...previous,
+												idFoyer: foyerId,
+												idLot: uniqueLot ? String(uniqueLot.idLot) : "",
+												montantLoyer: uniqueLot?.loyerBase != null
+													? String(uniqueLot.loyerBase)
+													: previous.montantLoyer,
+											}));
+										}}
+										className="contract-input"
+										required
+									>
+										<option value="">Sélectionner un foyer</option>
+										{activeFoyers.map((foyer) => (
+											<option key={foyer.idFoyer} value={foyer.idFoyer}>{foyer.nom}</option>
+										))}
+									</select>
+								</div>
+
+								<div className="contract-field">
 									<label htmlFor="idLot">
-										Lot disponible <span className="required">*</span>
+										{isMaison ? "Lot de la maison" : "Lot disponible"} <span className="required">*</span>
 									</label>
 									<select
 										id="idLot"
 										name="idLot"
 										value={form.idLot}
 										onChange={(event) => {
-											handleChange(event);
-											const lot = availableLots.find(
+											if (isMaison) return;
+											const lot = filteredAvailableLots.find(
 												(item) => String(item.idLot) === event.target.value
 											);
-											if (lot?.loyerBase)
-												setForm((previous) => ({
-													...previous,
-													montantLoyer: String(lot.loyerBase),
-													idLot: event.target.value,
-												}));
+											setForm((previous) => ({
+												...previous,
+												idLot: event.target.value,
+												montantLoyer: lot?.loyerBase != null
+													? String(lot.loyerBase)
+													: previous.montantLoyer,
+											}));
 										}}
 										className="contract-input"
+										disabled={!form.idFoyer || isMaison}
 										required
 									>
-										<option value="">Sélectionner un lot</option>
-										{availableLots.map((lot) => (
+										<option value="">
+											{isMaison
+												? "Maison louée au locataire"
+												: form.idFoyer
+													? "Sélectionner un lot disponible"
+													: "Sélectionnez d’abord un foyer"}
+										</option>
+										{filteredAvailableLots.map((lot) => (
 											<option key={lot.idLot} value={lot.idLot}>
-												{lot.numero || `Lot ${lot.idLot}`} •{" "}
-												{lot.foyer?.nom || lot.typeLot || "Appartement"}
+												{lot.numero || `Lot ${lot.idLot}`} • {lot.typeLot || "Appartement"} • {Number(lot.loyerBase || 0).toLocaleString("fr-FR")} Ar
 											</option>
 										))}
 									</select>
@@ -476,8 +545,10 @@ function Contrats() {
 					}}
 				>
 					<option>Tous les foyers</option>
-					{foyerNames.map((name) => (
-						<option key={name}>{name}</option>
+					{activeFoyers.map((foyer) => (
+						<option key={foyer.idFoyer} value={foyer.idFoyer}>
+							{foyer.nom}
+						</option>
 					))}
 				</select>
 			</div>
@@ -593,5 +664,11 @@ function Contrats() {
 		</div>
 	);
 }
+
+const getLotFoyerId = (lot) =>
+	lot?.foyer?.idFoyer ?? lot?.foyer?.id ?? lot?.idFoyer ?? lot?.foyerId ?? null;
+
+const getLotFoyerName = (lot) =>
+	lot?.foyer?.nom || lot?.foyer?.nomFoyer || lot?.foyerName || "Foyer";
 
 export default Contrats;

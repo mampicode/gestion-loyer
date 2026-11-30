@@ -5,159 +5,169 @@ import {
 	getRapportPaiements,
 } from "../../services/rapportService";
 
-const defaultReportStats = [
-	{
-		label: "Chiffre d’affaires",
-		value: "8 760 000",
-		kicker: "Ar • Novembre 2026",
-		type: "primary",
-	},
-	{
-		label: "Montant attendu",
-		value: "10 000 000",
-		kicker: "FCFA • Loyers de novembre",
-		type: "secondary",
-	},
-	{
-		label: "Taux de recouvrement",
-		value: "87,6 %",
-		kicker: "+ 4,2 points vs octobre",
-		type: "secondary",
-	},
-	{
-		label: "Reste à encaisser",
-		value: "1 240 000",
-		kicker: "FCFA • 8 dossiers impayés",
-		type: "secondary",
-	},
+const emptyReportStats = [
+	{ label: "Chiffre d’affaires", value: "0", kicker: "Ar • Chargement", type: "primary" },
+	{ label: "Montant attendu", value: "0", kicker: "Ar • Chargement", type: "secondary" },
+	{ label: "Taux de recouvrement", value: "0 %", kicker: "Calcul en cours", type: "secondary" },
+	{ label: "Reste à encaisser", value: "0", kicker: "Ar • Chargement", type: "secondary" },
 ];
 
-const monthlyFallback = [
-	{ month: "Juin", value: 2, accent: "soft" },
-	{ month: "Juil.", value: 5, accent: "soft" },
-	{ month: "Août", value: 3, accent: "soft" },
-	{ month: "Sept.", value: 7, accent: "soft" },
-	{ month: "Oct.", value: 8, accent: "strong" },
-	{ month: "Nov.", value: 9, accent: "strong" },
-];
+const paymentModeLabels = ["Mobile Money", "Espèces"];
 
-const paymentModes = [
-	{ label: "Mobile Money", value: 46 },
-	{ label: "Virement", value: 32 },
-	{ label: "Espèces", value: 18 },
-	{ label: "Chèque", value: 4 },
-];
+const emptyPaymentModes = paymentModeLabels.map((label) => ({ label, value: 0 }));
 
-const foyerRows = [
-	{
-		foyer: "Les Acacias",
-		lots: "22 / 24",
-		attendu: "3 000 000",
-		encaisse: "3 050 000",
-		reste: "250 000",
-		taux: "92,4 %",
-	},
-	{
-		foyer: "Résidence Horizon",
-		lots: "18 / 20",
-		attendu: "3 240 000",
-		encaisse: "2 700 000",
-		reste: "540 000",
-		taux: "83,3 %",
-	},
-	{
-		foyer: "10 autres foyers",
-		lots: "44 / 52",
-		attendu: "3 460 000",
-		encaisse: "3 010 000",
-		reste: "450 000",
-		taux: "87,0 %",
-	},
-];
+const formatAriary = (value) => `${new Intl.NumberFormat("fr-FR").format(Math.round(Number(value) || 0))} Ar`;
 
 function Rapports() {
 	const [selectedMonth, setSelectedMonth] = useState("2026");
 	const [selectedFoyerPeriod, setSelectedFoyerPeriod] = useState("Novembre 2026");
-	const [reportStats, setReportStats] = useState(defaultReportStats);
-	const [monthlyData, setMonthlyData] = useState(monthlyFallback);
+	const [reportStats, setReportStats] = useState(emptyReportStats);
+	const [monthlyData, setMonthlyData] = useState([]);
+	const [paymentModes, setPaymentModes] = useState(emptyPaymentModes);
+	const [foyerRows, setFoyerRows] = useState([]);
 	const [exportMessage, setExportMessage] = useState("");
 
 	useEffect(() => {
 		const load = async () => {
 			try {
+				const year = Number(selectedMonth);
+				const monthNames = [
+					"Janvier",
+					"Février",
+					"Mars",
+					"Avril",
+					"Mai",
+					"Juin",
+					"Juillet",
+					"Août",
+					"Septembre",
+					"Octobre",
+					"Novembre",
+					"Décembre",
+				];
+				const monthName = selectedFoyerPeriod.split(" ")[0];
+				const monthNumber = monthNames.findIndex((name) => name === monthName) + 1;
+
 				const [ca, impayes, paiements] = await Promise.all([
-					getChiffreAffaires().catch(() => null),
-					getRapportImpayes().catch(() => null),
-					getRapportPaiements(11, 2026).catch(() => null),
+					getChiffreAffaires(monthNumber > 0 ? monthNumber : null, year).catch(() => null),
+					getRapportImpayes(monthNumber > 0 ? monthNumber : null, year).catch(() => null),
+					getRapportPaiements(monthNumber > 0 ? monthNumber : null, year).catch(() => null),
 				]);
 
 				const totalCa = Number(ca?.totalEncaissements ?? ca?.total ?? 0);
 				const totalImpayes = Number(impayes?.montantTotal ?? impayes?.total ?? 0);
-				const taux =
-					totalCa && totalCa > 0
-						? (totalCa / (totalCa + totalImpayes || 1)) * 100
-						: 87.6;
+				const montantAttendu = totalCa + totalImpayes;
+				const taux = montantAttendu > 0 ? (totalCa * 100) / montantAttendu : 0;
+				const nombreImpayes = Number(impayes?.nombreImpayes ?? 0);
 
 				setReportStats([
 					{
 						label: "Chiffre d’affaires",
-						value: `${new Intl.NumberFormat("fr-FR").format(
-							Math.round(totalCa || 8_760_000)
-						)}`,
-						kicker: "Ar • Novembre 2026",
+						value: formatAriary(totalCa),
+						kicker: `Ar • ${monthName || "Période"} ${year}`,
 						type: "primary",
 					},
 					{
 						label: "Montant attendu",
-						value: `${new Intl.NumberFormat("fr-FR").format(
-							Math.round((totalCa || 8_760_000) / 0.876)
-						)}`,
-						kicker: "FCFA • Loyers de novembre",
+						value: formatAriary(montantAttendu),
+						kicker: `Ar • Loyers de ${monthName ? monthName.toLowerCase() : "période"}`,
 						type: "secondary",
 					},
 					{
 						label: "Taux de recouvrement",
 						value: `${taux.toFixed(1)} %`,
-						kicker: "+ 4,2 points vs octobre",
+						kicker: "Calculé sur les paiements validés",
 						type: "secondary",
 					},
 					{
 						label: "Reste à encaisser",
-						value: `${new Intl.NumberFormat("fr-FR").format(
-							Math.round(totalImpayes || 1_240_000)
-						)}`,
-						kicker: "FCFA • 8 dossiers impayés",
+						value: formatAriary(totalImpayes),
+						kicker: `Ar • ${nombreImpayes} dossier${nombreImpayes > 1 ? "s" : ""} impayé${nombreImpayes > 1 ? "s" : ""}`,
 						type: "secondary",
 					},
 				]);
 
 				if (Array.isArray(paiements?.series) && paiements.series.length > 0) {
 					setMonthlyData(
-						paiements.series.map((entry) => ({
-							month: entry.month || entry.label || "M",
-							value: Number(entry.value ?? entry.montant ?? 0) / 1000,
-							accent: entry.value >= 8 ? "strong" : "soft",
+						paiements.series.map((entry) => {
+							const amount = Number(entry.value ?? entry.montant ?? 0);
+							return {
+								month: entry.month || entry.label || "M",
+								value: amount,
+								accent: amount >= 500000 ? "strong" : "soft",
+							};
+						})
+					);
+				}
+
+				if (Array.isArray(paiements?.modes)) {
+					setPaymentModes(mergePaymentModes(paiements.modes));
+				} else {
+					setPaymentModes(emptyPaymentModes);
+				}
+
+				if (Array.isArray(paiements?.foyers)) {
+					setFoyerRows(
+						paiements.foyers.map((row) => ({
+							foyer: row.foyer,
+							lots: row.lots,
+							attendu: formatAriary(row.attendu ?? 0),
+							encaisse: formatAriary(row.encaisse ?? 0),
+							reste: formatAriary(row.reste ?? 0),
+							taux: `${Number(row.taux ?? 0).toFixed(1)} %`,
 						}))
 					);
 				}
 			} catch (error) {
-				console.warn(
-					"Rapports backend indisponible, affichage en mode démonstration.",
-					error
-				);
+				console.warn("Rapports backend indisponible.", error);
+				setReportStats([
+					{ label: "Chiffre d’affaires", value: "0 Ar", kicker: "Données indisponibles", type: "primary" },
+					{ label: "Montant attendu", value: "0 Ar", kicker: "Données indisponibles", type: "secondary" },
+					{ label: "Taux de recouvrement", value: "0 %", kicker: "Données indisponibles", type: "secondary" },
+					{ label: "Reste à encaisser", value: "0 Ar", kicker: "Données indisponibles", type: "secondary" },
+				]);
+				setMonthlyData([]);
+				setPaymentModes(emptyPaymentModes);
+				setFoyerRows([]);
 			}
 		};
 
 		load();
-	}, []);
+	}, [selectedMonth, selectedFoyerPeriod]);
 
-	const totalRecouvrement = useMemo(() => {
-		const total = monthlyData.reduce((sum, item) => sum + item.value, 0);
-		return total / monthlyData.length;
-	}, [monthlyData]);
+	const totalRecouvrement = useMemo(() =>
+			monthlyData.reduce((sum, item) => sum + item.value, 0),
+		[monthlyData]);
+
+	const monthlyMax = useMemo(() =>
+			Math.max(1, ...monthlyData.map((item) => item.value)),
+		[monthlyData]);
 
 	const handleExport = () => {
-		setExportMessage("Rapport prêt pour exportation.");
+		const lines = [
+			["Foyer", "Lots occupés", "Attendu", "Encaisse", "Reste dû", "Taux"],
+			...foyerRows.map((row) => [
+				row.foyer,
+				row.lots,
+				row.attendu,
+				row.encaisse,
+				row.reste,
+				row.taux,
+			]),
+		];
+		const csv = lines
+			.map((line) => line.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(";"))
+			.join("\n");
+		const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `rapport-performance-${selectedMonth}.csv`;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		URL.revokeObjectURL(url);
+		setExportMessage("Rapport exporté avec succès.");
 		window.setTimeout(() => setExportMessage(""), 2200);
 	};
 
@@ -202,7 +212,7 @@ function Rapports() {
 					<div className="panel-header-inline">
 						<div>
 							<h2>Encaissements mensuels</h2>
-							<small>En milliers de FCFA</small>
+							<small>Montants en Ariary</small>
 						</div>
 						<select
 							value={selectedMonth}
@@ -216,7 +226,7 @@ function Rapports() {
 						</select>
 					</div>
 
-					<div className="chart-figure">{totalRecouvrement.toFixed(2)}</div>
+					<div className="chart-figure">{formatAriary(totalRecouvrement)}</div>
 
 					<div
 						className="bar-chart"
@@ -227,8 +237,8 @@ function Rapports() {
 								<div className="bar-shell">
 									<div
 										className={`bar-fill ${item.accent}`}
-										style={{ height: `${item.value * 18}px` }}
-										title={`${item.month}: ${item.value}k`}
+										style={{ height: `${item.value > 0 ? Math.max(6, (item.value / monthlyMax) * 100) : 0}%` }}
+										title={`${item.month}: ${formatAriary(item.value)}`}
 									/>
 								</div>
 								<span>{item.month}</span>

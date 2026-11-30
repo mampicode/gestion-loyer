@@ -1,104 +1,77 @@
-import { useMemo, useState } from "react";
-
-const initialRows = [
-	{
-		id: 1,
-		locataire: "Aïcha Diallo",
-		foyer: "Les Acacias",
-		lot: "A-204",
-		montant: 50000,
-		echeance: "05 nov. 2026",
-		retard: 8,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 2,
-		locataire: "Moussa Touré",
-		foyer: "Horizon",
-		lot: "B-201",
-		montant: 180000,
-		echeance: "05 nov. 2026",
-		retard: 8,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 3,
-		locataire: "Nadia Coulibaly",
-		foyer: "Émeraude",
-		lot: "C-203",
-		montant: 120000,
-		echeance: "10 nov. 2026",
-		retard: 3,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 4,
-		locataire: "Serge N'Guessan",
-		foyer: "Les Palmier",
-		lot: "V-02",
-		montant: 250000,
-		echeance: "01 oct. 2026",
-		retard: 43,
-		statut: "RELANCE",
-		relance: true,
-	},
-	{
-		id: 5,
-		locataire: "Koffi Yao",
-		foyer: "Horizon",
-		lot: "B-304",
-		montant: 90000,
-		echeance: "05 nov. 2026",
-		retard: 8,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 6,
-		locataire: "Aminata Soro",
-		foyer: "Les Acacias",
-		lot: "A-302",
-		montant: 200000,
-		echeance: "01 nov. 2026",
-		retard: 12,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 7,
-		locataire: "Eric Kouassi",
-		foyer: "Émeraude",
-		lot: "C-201",
-		montant: 150000,
-		echeance: "05 nov. 2026",
-		retard: 8,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-	{
-		id: 8,
-		locataire: "Rose Aké",
-		foyer: "Horizon",
-		lot: "B-401",
-		montant: 200000,
-		echeance: "01 nov. 2026",
-		retard: 12,
-		statut: "EN_ATTENTE",
-		relance: false,
-	},
-];
+import { useEffect, useMemo, useState } from "react";
+import { getImpayesEnCours } from "../../services/paiementService";
 
 const formatCurrency = (value) =>
-	`${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} Ar`;
+	`${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Number(value) || 0)} Ar`;
+
+const formatDate = (value) => {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return new Intl.DateTimeFormat("fr-FR", {
+		day: "2-digit",
+		month: "short",
+		year: "numeric",
+	}).format(date);
+};
+
+const calculateRetard = (impaye) => {
+	if (Number.isFinite(Number(impaye.nombreJoursRetard))) {
+		return Math.max(0, Number(impaye.nombreJoursRetard));
+	}
+	if (!impaye.dateEcheance) return 0;
+	const echeance = new Date(impaye.dateEcheance);
+	const diff = Date.now() - echeance.getTime();
+	return Number.isNaN(diff) ? 0 : Math.max(0, Math.floor(diff / 86400000));
+};
+
+const mapImpaye = (impaye) => {
+	const contrat = impaye.contrat || {};
+	const lot = contrat.lot || {};
+	const foyer = lot.foyer || {};
+	const locataire = contrat.locataire || {};
+	const utilisateur = locataire.utilisateur || {};
+	const nom = [utilisateur.prenom, utilisateur.nom].filter(Boolean).join(" ")
+		|| locataire.nom
+		|| locataire.prenom
+		|| "Locataire inconnu";
+
+	return {
+		id: impaye.idImpaye,
+		locataire: nom,
+		foyer: foyer.nom || foyer.nomFoyer || "Foyer non renseigné",
+		lot: lot.numero || lot.reference || lot.numeroLot || "—",
+		montant: Number(impaye.montantRestant ?? impaye.montantDu ?? 0),
+		echeance: formatDate(impaye.dateEcheance),
+		dateEcheance: impaye.dateEcheance,
+		retard: calculateRetard(impaye),
+		statut: impaye.statut || "EN_COURS",
+		relance: impaye.statut === "RELANCE",
+	};
+};
 
 function Impayes() {
-	const [rows, setRows] = useState(initialRows);
+	const [rows, setRows] = useState([]);
+	const [loading, setLoading] = useState(true);
 	const [search, setSearch] = useState("");
 	const [retardFilter, setRetardFilter] = useState("Tous les retards");
 	const [foyerFilter, setFoyerFilter] = useState("Tous les foyers");
+
+	useEffect(() => {
+		const load = async () => {
+			try {
+				const data = await getImpayesEnCours();
+				setRows((Array.isArray(data) ? data : []).map(mapImpaye));
+			} catch (error) {
+				console.warn("Impossible de charger les impayés depuis le backend.", error);
+				setRows([]);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		load();
+	}, []);
 
 	const filteredRows = useMemo(() => {
 		return rows.filter((row) => {
@@ -119,8 +92,18 @@ function Impayes() {
 	}, [rows, search, retardFilter, foyerFilter]);
 
 	const totalDu = rows.reduce((sum, row) => sum + row.montant, 0);
-	const locatairesConcerne = rows.length;
-	const retardMax = Math.max(...rows.map((row) => row.retard));
+	const locatairesConcerne = new Set(rows.map((row) => row.locataire)).size;
+	const retardMax = rows.length > 0 ? Math.max(...rows.map((row) => row.retard)) : 0;
+	const echeances = rows
+		.map((row) => row.dateEcheance ? new Date(row.dateEcheance) : null)
+		.filter((date) => date && !Number.isNaN(date.getTime()));
+	const echeanceLaPlusAncienne = echeances.length > 0
+		? new Date(Math.min(...echeances.map((date) => date.getTime())))
+		: null;
+	const foyerOptions = useMemo(
+		() => [...new Set(rows.map((row) => row.foyer).filter(Boolean))].sort(),
+		[rows]
+	);
 
 	const handleRelancer = (id) => {
 		setRows((currentRows) =>
@@ -177,7 +160,7 @@ function Impayes() {
 				<div className="impaye-summary-card">
 					<span>Total des sommes dues</span>
 					<strong>{formatCurrency(totalDu)}</strong>
-					<small>Au 13 novembre 2026</small>
+					<small>{loading ? "Chargement des données…" : `Au ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date())}`}</small>
 				</div>
 
 				<div className="impaye-summary-card">
@@ -188,8 +171,12 @@ function Impayes() {
 
 				<div className="impaye-summary-card">
 					<span>Retard le plus ancien</span>
-					<strong>{retardMax} jours</strong>
-					<small>Échéance du 1er octobre 2026</small>
+					<strong>{retardMax} jour{retardMax > 1 ? "s" : ""}</strong>
+					<small>
+						{echeanceLaPlusAncienne
+							? `Échéance du ${formatDate(echeanceLaPlusAncienne)}`
+							: "Aucune échéance enregistrée"}
+					</small>
 				</div>
 			</div>
 
@@ -216,10 +203,11 @@ function Impayes() {
 				<div className="impayes-select-wrap">
 					<select value={foyerFilter} onChange={(event) => setFoyerFilter(event.target.value)}>
 						<option>Tous les foyers</option>
-						<option>Les Acacias</option>
-						<option>Horizon</option>
-						<option>Émeraude</option>
-						<option>Les Palmier</option>
+						{foyerOptions.map((foyer) => (
+							<option key={foyer} value={foyer}>
+								{foyer}
+							</option>
+						))}
 					</select>
 				</div>
 			</div>
@@ -248,7 +236,7 @@ function Impayes() {
 								<td>{row.echeance}</td>
 								<td>
 									<span className={`retard-pill ${row.retard > 15 ? "high" : "normal"}`}>
-										{row.retard} de retard
+										{row.retard} jour{row.retard > 1 ? "s" : ""} de retard
 									</span>
 								</td>
 								<td className="actions-cell">

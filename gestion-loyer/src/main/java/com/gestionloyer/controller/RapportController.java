@@ -19,13 +19,17 @@ public class RapportController {
     }
 
     @GetMapping("/ca")
-    public Map<String, Object> ca() {
-        return rapportService.chiffreAffaires();
+    public Map<String, Object> ca(
+            @RequestParam(required = false) Integer mois,
+            @RequestParam(required = false) Integer annee) {
+        return rapportService.chiffreAffaires(mois, annee);
     }
 
     @GetMapping("/impayes")
-    public Map<String, Object> impayes() {
-        return rapportService.situationImpayes();
+    public Map<String, Object> impayes(
+            @RequestParam(required = false) Integer mois,
+            @RequestParam(required = false) Integer annee) {
+        return rapportService.situationImpayes(mois, annee);
     }
 
     @GetMapping
@@ -36,5 +40,12 @@ public class RapportController {
     @PostMapping
     public Rapport sauvegarder(@RequestBody Rapport rapport) {
         return rapportService.sauvegarderMeta(rapport);
+    }
+
+    @GetMapping("/paiements")
+    public Map<String, Object> paiements(
+            @RequestParam(required = false) Integer mois,
+            @RequestParam(required = false) Integer annee) {
+        return rapportService.rapportPaiements(mois, annee);
     }
 }

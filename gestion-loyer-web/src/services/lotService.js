@@ -39,3 +39,8 @@ export const updateLot = async (id, data) => {
 };
 
 export const deleteLot = async (id) => axiosInstance.delete(`/lots/${id}`);
+
+export const getLotsLibres = async () => {
+  const res = await axiosInstance.get("/lots/libres");
+  return res.data;
+};

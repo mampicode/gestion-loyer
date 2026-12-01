@@ -1,115 +1,49 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getFoyers, searchFoyers } from "../../services/foyerService";
-
-const sampleFoyers = [
-	{
-		idFoyer: 1,
-		nom: "Les Acacias",
-		typeFoyer: "Immeuble",
-		ville: "Cocody",
-		quartier: "Adjiban",
-		adresse: "Cocody – Adjiban",
-		lots: 24,
-		occupes: 22,
-		loyerMensuel: 3300000,
-	},
-	{
-		idFoyer: 2,
-		nom: "Résidence Horizon",
-		typeFoyer: "Immeuble",
-		ville: "Marcory",
-		quartier: "Adjiban",
-		adresse: "Marcory – Adjiban",
-		lots: 20,
-		occupes: 18,
-		loyerMensuel: 3240000,
-	},
-	{
-		idFoyer: 3,
-		nom: "Villa Les Palmiers",
-		typeFoyer: "Maison",
-		ville: "Riviera",
-		quartier: "Abidjan",
-		adresse: "Riviera – Abidjan",
-		lots: 1,
-		occupes: 1,
-		loyerMensuel: 250000,
-	},
-	{
-		idFoyer: 4,
-		nom: "Résidence Émeraude",
-		typeFoyer: "Immeuble",
-		ville: "Angré",
-		quartier: "Abidjan",
-		adresse: "Angré – Abidjan",
-		lots: 16,
-		occupes: 14,
-		loyerMensuel: 2100000,
-	},
-	{
-		idFoyer: 5,
-		nom: "Résidence Soleil",
-		typeFoyer: "Immeuble",
-		ville: "Yopougon",
-		quartier: "Treichville",
-		adresse: "Yopougon – Treichville",
-		lots: 18,
-		occupes: 15,
-		loyerMensuel: 2800000,
-	},
-	{
-		idFoyer: 6,
-		nom: "Villa Azur",
-		typeFoyer: "Maison",
-		ville: "Plateau",
-		quartier: "Abidjan",
-		adresse: "Plateau – Abidjan",
-		lots: 2,
-		occupes: 2,
-		loyerMensuel: 420000,
-	},
-	{
-		idFoyer: 7,
-		nom: "Complexe Le Nyl",
-		typeFoyer: "Immeuble",
-		ville: "Koumassi",
-		quartier: "Sogefiha",
-		adresse: "Koumassi – Sogefiha",
-		lots: 12,
-		occupes: 9,
-		loyerMensuel: 1800000,
-	},
-	{
-		idFoyer: 8,
-		nom: "Résidence Mimosas",
-		typeFoyer: "Immeuble",
-		ville: "Abobo",
-		quartier: "Derrière la gare",
-		adresse: "Abobo – Derrière la gare",
-		lots: 15,
-		occupes: 12,
-		loyerMensuel: 2150000,
-	},
-];
+import { getFoyers, searchFoyers, deleteFoyer } from "../../services/foyerService";
+import { getLots } from "../../services/lotService";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
 
 function Foyers() {
 	const navigate = useNavigate();
-	const [foyers, setFoyers] = useState(sampleFoyers);
+	const [foyers, setFoyers] = useState([]);
+	const [allFoyers, setAllFoyers] = useState([]);
 	const [search, setSearch] = useState("");
 	const [typeFilter, setTypeFilter] = useState("Tous les types");
 	const [viewMode, setViewMode] = useState("list");
 	const [page, setPage] = useState(1);
+	const [dialogOpen, setDialogOpen] = useState(false);
+	const [deleteId, setDeleteId] = useState(null);
+	const [openMenuId, setOpenMenuId] = useState(null);
 
 	useEffect(() => {
 		const load = async () => {
 			try {
-				const data = await getFoyers();
+				const [data, lots] = await Promise.all([getFoyers(), getLots().catch(() => [])]);
 				if (Array.isArray(data) && data.length > 0) {
-					setFoyers(data);
+					const lotList = Array.isArray(lots) ? lots : [];
+					const enriched = data.map((foyer) => {
+						const foyerId = String(foyer.idFoyer ?? foyer.id);
+						const foyerLots = lotList.filter((lot) =>
+							String(lot.idFoyer ?? lot.foyerId ?? lot.foyer?.idFoyer ?? lot.foyer?.id) === foyerId
+						);
+						const occupes = foyerLots.filter((lot) => {
+							const status = String(lot.statut || "").toUpperCase().replace(/É/g, "E");
+							return status === "OCCUPÉ" || status === "OCCUPE";
+						}).length;
+						return {
+							...foyer,
+							lots: foyerLots.length,
+							occupes,
+							loyerMensuel: foyerLots.reduce((sum, lot) => sum + Number(lot.loyerBase ?? lot.loyer ?? 0), 0),
+						};
+					});
+					setFoyers(enriched);
+					setAllFoyers(enriched);
 				}
 			} catch (error) {
-				setFoyers(sampleFoyers);
+				setFoyers([]);
+				setAllFoyers([]);
 			}
 		};
 		load();
@@ -145,16 +79,26 @@ function Foyers() {
 
 	const pageItems = filteredFoyers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-	const handleSearch = async (value) => {
+	const handleSearch = (value) => {
 		setSearch(value);
-		if (value.trim()) {
+		setFoyers(allFoyers);
+		setPage(1);
+	};
+
+	const handleDelete = async (id) => {
+		setDialogOpen(true);
+		setDeleteId(id);
+	};
+
+	const confirmDelete = async () => {
+		setDialogOpen(false);
+		if (deleteId != null) {
 			try {
-				const data = await searchFoyers(value.trim());
-				if (Array.isArray(data) && data.length > 0) {
-					setFoyers(data);
-				}
+				await deleteFoyer(deleteId);
+				setFoyers((prev) => prev.filter((foyer) => foyer.idFoyer !== deleteId));
+				setAllFoyers((prev) => prev.filter((foyer) => foyer.idFoyer !== deleteId));
 			} catch (error) {
-				// ignore and keep local data
+				console.error("Failed to delete foyer:", error);
 			}
 		}
 	};
@@ -165,7 +109,11 @@ function Foyers() {
 				<div className="foyers-header-row">
 					<div className="foyers-header-copy">
 						<h1>Foyers &amp; lots</h1>
-						<p>12 foyers · 96 lots · Une vue claire sur votre patrimoine.</p>
+						<p>
+							{foyers.length} foyer(s) ·{" "}
+							{foyers.reduce((sum, foyer) => sum + Number(foyer.lots || 0), 0)} lot(s) · Une vue claire sur votre
+							patrimoine.
+						</p>
 					</div>
 					<button
 						type="button"
@@ -195,23 +143,6 @@ function Foyers() {
 							<option>Immeuble</option>
 							<option>Maison</option>
 						</select>
-
-						<div className="view-toggle" role="tablist" aria-label="Vue des foyers">
-							<button
-								type="button"
-								className={viewMode === "list" ? "view-toggle-btn active" : "view-toggle-btn"}
-								onClick={() => setViewMode("list")}
-							>
-								Liste
-							</button>
-							<button
-								type="button"
-								className={viewMode === "card" ? "view-toggle-btn active" : "view-toggle-btn"}
-								onClick={() => setViewMode("card")}
-							>
-								Carte
-							</button>
-						</div>
 					</div>
 				</div>
 
@@ -220,15 +151,87 @@ function Foyers() {
 						<article key={foyer.idFoyer ?? foyer.nom} className="foyer-card">
 							<div className="foyer-card-topbar">
 								<span className="foyer-card-type">{foyer.typeFoyer || "Immeuble"}</span>
-								<button type="button" className="foyer-more-btn" aria-label="Plus d'options">
-									•••
-								</button>
+								<div style={{ position: "relative" }}>
+									<button
+										type="button"
+										className="foyer-more-btn"
+										aria-label="Plus d'options"
+										onClick={() => setOpenMenuId(openMenuId === foyer.idFoyer ? null : foyer.idFoyer)}
+									>
+										•••
+									</button>
+									{openMenuId === foyer.idFoyer && (
+										<div
+											style={{
+												position: "absolute",
+												right: 0,
+												top: 30,
+												zIndex: 20,
+												width: 170,
+												background: "#fff",
+												border: "1px solid #e2e8f0",
+												borderRadius: 8,
+												boxShadow: "0 12px 30px rgba(15,23,42,.12)",
+												padding: 6,
+											}}
+										>
+											<button
+												type="button"
+												onClick={() => navigate(`/admin/foyers/${foyer.idFoyer}`)}
+												style={{
+													width: "100%",
+													border: 0,
+													background: "transparent",
+													textAlign: "left",
+													padding: "9px 10px",
+													cursor: "pointer",
+													color: "#334155",
+												}}
+											>
+												Voir les détails
+											</button>
+											<button
+												type="button"
+												onClick={() => navigate(`/admin/foyers/${foyer.idFoyer}/modifier`)}
+												style={{
+													width: "100%",
+													border: 0,
+													background: "transparent",
+													textAlign: "left",
+													padding: "9px 10px",
+													cursor: "pointer",
+													color: "#334155",
+												}}
+											>
+												Modifier
+											</button>
+											<button
+												type="button"
+												onClick={() => {
+													setOpenMenuId(null);
+													handleDelete(foyer.idFoyer);
+												}}
+												style={{
+													width: "100%",
+													border: 0,
+													background: "transparent",
+													textAlign: "left",
+													padding: "9px 10px",
+													cursor: "pointer",
+													color: "#dc2626",
+												}}
+											>
+												Supprimer
+											</button>
+										</div>
+									)}
+								</div>
 							</div>
 
 							<div className="foyer-card-body">
 								<h2>{foyer.nom}</h2>
 								<p className="foyer-city">
-									{foyer.ville || "Abidjan"} · {foyer.quartier || "Adjiban"}
+									{[foyer.ville, foyer.quartier].filter(Boolean).join(" · ") || "Localisation non renseignée"}
 								</p>
 							</div>
 
@@ -261,7 +264,7 @@ function Foyers() {
 				</div>
 
 				<div className="foyers-footer-row">
-					<div className="foyers-count">{filteredFoyers.length} foyers sur 12</div>
+					<div className="foyers-count">{filteredFoyers.length} foyer(s)</div>
 					<div className="pagination-box">
 						<button
 							type="button"
@@ -292,6 +295,14 @@ function Foyers() {
 					</div>
 				</div>
 			</div>
+
+			<ConfirmationDialog
+				open={dialogOpen}
+				onClose={() => setDialogOpen(false)}
+				onConfirm={confirmDelete}
+				title="Confirmer la suppression"
+				message="Êtes-vous sûr de vouloir supprimer ce foyer ? Cette action est irréversible."
+			/>
 		</div>
 	);
 }

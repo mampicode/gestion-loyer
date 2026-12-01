@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { createFoyer, getFoyers, updateFoyer, deleteFoyer } from "../../services/foyerService";
+import { createLot } from "../../services/lotService";
 import MapPicker from "../../components/MapPicker";
 import AddressAutocomplete from "../../components/AddressAutocomplete";
 import { useToast } from "../../context/ToastContext";
@@ -86,9 +87,19 @@ function FoyerForm() {
 
     try {
       const saved = isEdit ? await updateFoyer(id, payload) : await createFoyer(payload);
-      showToast(isEdit ? "Foyer modifié avec succès." : "Foyer créé avec succès.", "success");
-      if (!isEdit && lotDraft.reference.trim()) {
-        localStorage.setItem("pendingLotDraft", JSON.stringify({ ...lotDraft, foyerId: saved.idFoyer, foyerName: saved.nom }));
+
+      if (!isEdit && form.typeFoyer === "Immeuble" && lotDraft.reference.trim()) {
+        await createLot({
+          idFoyer: saved.idFoyer,
+          reference: lotDraft.reference,
+          typeLot: lotDraft.typeLot,
+          superficie: Number(lotDraft.superficie || 0),
+          loyer: Number(lotDraft.loyer || 0),
+          statut: "LIBRE",
+        });
+        showToast("Foyer créé avec succès", "Le premier lot a également été enregistré.", "success");
+      } else {
+        showToast(isEdit ? "Foyer modifié avec succès." : "Foyer créé avec succès.", "success");
       }
       navigate("/admin/foyers");
     } catch (error) {
@@ -185,7 +196,7 @@ function FoyerForm() {
             <div className="foyer-map-picker"><MapPicker position={position} setPosition={setPosition} /></div>
           </div>
 
-          <div className="side-panel-box compact-box">
+          {form.typeFoyer === "Immeuble" && <div className="side-panel-box compact-box">
             <div className="side-panel-title"><span>03</span> Lots rattachés</div>
             {!showLotDraft ? (
               <>
@@ -203,7 +214,7 @@ function FoyerForm() {
                 <button type="button" className="foyer-lot-cancel" onClick={() => setShowLotDraft(false)}>Annuler le lot</button>
               </div>
             )}
-          </div>
+          </div>}
         </aside>
       </div>
 

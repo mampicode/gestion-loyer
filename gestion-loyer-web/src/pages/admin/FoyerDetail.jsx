@@ -30,15 +30,22 @@ function FoyerDetail() {
     const foyers = await getFoyers();
     setFoyer(foyers.find((x) => x.idFoyer === Number(id)));
     const allLots = await getLots();
-    setLots(allLots.filter((l) => l.idFoyer === Number(id) || l.foyer?.idFoyer === Number(id)));
+    setLots(allLots.filter((lot) => {
+      const lotFoyerId = lot.idFoyer ?? lot.foyerId ?? lot.foyer?.idFoyer ?? lot.foyer?.id;
+      return String(lotFoyerId) === String(id);
+    }));
   };
 
   useEffect(() => { load(); }, [id]);
 
-  const occupes = lots.filter((l) => l.statut === "OCCUPE").length;
+  const isOccupied = (lot) => {
+    const status = String(lot.statut || "").toUpperCase().replace(/É/g, "E");
+    return status === "OCCUPÉ" || status === "OCCUPE";
+  };
+  const occupes = lots.filter(isOccupied).length;
   const dispo = lots.length - occupes;
   const occupation = lots.length ? Math.round((occupes / lots.length) * 1000) / 10 : 0;
-  const filtered = filtre === "TOUS" ? lots : lots.filter((l) => l.statut !== "OCCUPE");
+  const filtered = filtre === "TOUS" ? lots : filtre === "DISPO" ? lots.filter((lot) => !isOccupied(lot)) : lots;
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -170,10 +177,10 @@ function FoyerDetail() {
                 <td style={{ padding: "16px 8px" }}>
                   <span style={{
                     padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: 500,
-                    background: lot.statut === "OCCUPE" ? "#d1fae5" : "#e0e7ff",
-                    color: lot.statut === "OCCUPE" ? "#065f46" : "#4338ca",
+                    background: isOccupied(lot) ? "#d1fae5" : "#e0e7ff",
+                    color: isOccupied(lot) ? "#065f46" : "#4338ca",
                   }}>
-                    {lot.statut === "OCCUPE" ? "Occupé" : "Disponible"}
+                    {isOccupied(lot) ? "Occupé" : "Disponible"}
                   </span>
                 </td>
               </tr>

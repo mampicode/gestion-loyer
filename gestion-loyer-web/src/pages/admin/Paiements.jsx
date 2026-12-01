@@ -54,10 +54,8 @@ const parseAmount = (raw) => {
 function Paiements() {
 	const navigate = useNavigate();
 	const { addToast } = useToast();
-	const [contracts, setContracts] = useState(DEFAULT_CONTRACTS);
-	const [selectedContractId, setSelectedContractId] = useState(
-		DEFAULT_CONTRACTS[0].idContrat
-	);
+	const [contracts, setContracts] = useState([]);
+	const [selectedContractId, setSelectedContractId] = useState("");
 	const [form, setForm] = useState({
 		montant: "50000",
 		periode: "Novembre 2026",

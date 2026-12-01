@@ -5,6 +5,8 @@ import { getLots, createLot } from "../../services/lotService";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import { useToast } from "../../context/ToastContext";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -16,11 +18,13 @@ L.Icon.Default.mergeOptions({
 function FoyerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [foyer, setFoyer] = useState(null);
   const [lots, setLots] = useState([]);
   const [filtre, setFiltre] = useState("TOUS");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ reference: "", typeLot: "Appartement", loyer: "" });
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const load = async () => {
     const foyers = await getFoyers();
@@ -38,16 +42,26 @@ function FoyerDetail() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    await createLot({ ...form, idFoyer: Number(id), loyer: Number(form.loyer), statut: "DISPONIBLE" });
-    setForm({ reference: "", typeLot: "Appartement", loyer: "" });
-    setShowForm(false);
-    load();
+    try {
+      await createLot({ ...form, idFoyer: Number(id), loyer: Number(form.loyer), statut: "DISPONIBLE" });
+      setForm({ reference: "", typeLot: "Appartement", loyer: "" });
+      setShowForm(false);
+      load();
+      toast.success("Lot créé avec succès.");
+    } catch (error) {
+      toast.error("Impossible de créer le lot.");
+    }
   };
 
   const handleDelete = async () => {
     if (window.confirm("Supprimer ce foyer ?")) {
-      await deleteFoyer(id);
-      navigate("/admin/foyers");
+      try {
+        await deleteFoyer(id);
+        navigate("/admin/foyers");
+        toast.success("Foyer supprimé avec succès.");
+      } catch (error) {
+        toast.error("Impossible de supprimer ce foyer.");
+      }
     }
   };
 
@@ -184,12 +198,23 @@ function FoyerDetail() {
               <div style={{ fontSize: 14, color: "#0f172a" }}>{foyer.latitude || "—"}, {foyer.longitude || "—"}</div>
             </div>
           </div>
-          <button onClick={handleDelete} style={{ color: "#dc2626", background: "none", border: "none", cursor: "pointer", fontSize: 14, fontWeight: 500 }}>
+          <button onClick={() => setDialogOpen(true)} style={{ color: "#dc2626", background: "none", border: "none", cursor: "pointer", fontSize: 14, fontWeight: 500 }}>
             Supprimer ce foyer
           </button>
           <p style={{ fontSize: 12, color: "#94a3b8", margin: "4px 0 0" }}>Suppression possible uniquement sans contrat actif.</p>
         </div>
       </div>
+
+      {/* Dialog de confirmation */}
+      {dialogOpen && (
+        <ConfirmationDialog
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          onConfirm={handleDelete}
+          title="Supprimer le foyer"
+          message="Êtes-vous sûr de vouloir supprimer ce foyer ? Cette action est irréversible."
+        />
+      )}
     </div>
   );
 }

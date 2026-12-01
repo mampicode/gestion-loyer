@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { ToastProvider } from "./context/ToastContext";
 import Login from "./pages/auth/Login";
 import DashboardLocataire from "./pages/locataire/DashboardLocataire";
 import AdminLayout from "./components/AdminLayout";
@@ -24,6 +25,7 @@ import PaiementsLocataire from "./pages/locataire/PaiementsLocataire";
 import DeclarerPaiementLocataire from "./pages/locataire/DeclarerPaiementLocataire";
 import ContratLocataire from "./pages/locataire/ContratLocataire";
 import ReclamationsLocataire from "./pages/locataire/ReclamationsLocataire";
+import NotificationsCenter from "./pages/NotificationsCenter";
 
 function PrivateRoute({ children, role }) {
   const { user } = useAuth();
@@ -36,57 +38,61 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="foyers/:id" element={<FoyerDetail />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-
-            {/* Pages Locataire protégées */}
-            <Route
-              path="/locataire"
-              element={
-                <PrivateRoute role="LOCATAIRE">
-                  <LocataireLayout />
-                </PrivateRoute>
-              }
-            >
-              <Route index element={<DashboardLocataire />} />
-              <Route path="paiements" element={<PaiementsLocataire />} />
-              <Route path="paiements/declarer" element={<DeclarerPaiementLocataire />} />
-              <Route path="contrat" element={<ContratLocataire />} />
-              <Route path="reclamations" element={<ReclamationsLocataire />} />
-            </Route>
-
-            {/* Pages Admin protégées */}
-            <Route
-              path="/admin"
-              element={
-                <PrivateRoute role="ADMIN">
-                  <AdminLayout />
-                </PrivateRoute>
-              }
-            >
-              <Route index element={<Dashboard />} />
-              <Route path="foyers" element={<Foyers />} />
-              <Route path="foyers/nouveau" element={<FoyerForm />} />
-              <Route path="foyers/:id/modifier" element={<FoyerForm />} />
+        <ToastProvider>
+          <BrowserRouter>
+            <Routes>
               <Route path="foyers/:id" element={<FoyerDetail />} />
-              <Route path="paiements" element={<Paiements />} />
-              <Route path="impayes" element={<Impayes />} />
-              <Route path="contrats" element={<Contrats />} />
-              <Route path="reclamations" element={<Reclamations />} />
-              <Route path="rapports" element={<Rapports />} />
-              <Route path="parametres" element={<Parametres />} />
-              <Route path="lots" element={<Lots />} />
-            </Route>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Redirection par défaut */}
-            <Route path="*" element={<Navigate to="/login" />} />
-          </Routes>
-        </BrowserRouter>
+              {/* Pages Locataire protégées */}
+              <Route
+                path="/locataire"
+                element={
+                  <PrivateRoute role="LOCATAIRE">
+                    <LocataireLayout />
+                  </PrivateRoute>
+                }
+              >
+                <Route index element={<DashboardLocataire />} />
+                <Route path="paiements" element={<PaiementsLocataire />} />
+                <Route path="paiements/declarer" element={<DeclarerPaiementLocataire />} />
+                <Route path="contrat" element={<ContratLocataire />} />
+                <Route path="reclamations" element={<ReclamationsLocataire />} />
+                <Route path="notifications" element={<NotificationsCenter />} />
+              </Route>
+
+              {/* Pages Admin protégées */}
+              <Route
+                path="/admin"
+                element={
+                  <PrivateRoute role="ADMIN">
+                    <AdminLayout />
+                  </PrivateRoute>
+                }
+              >
+                <Route index element={<Dashboard />} />
+                <Route path="foyers" element={<Foyers />} />
+                <Route path="foyers/nouveau" element={<FoyerForm />} />
+                <Route path="foyers/:id/modifier" element={<FoyerForm />} />
+                <Route path="foyers/:id" element={<FoyerDetail />} />
+                <Route path="paiements" element={<Paiements />} />
+                <Route path="impayes" element={<Impayes />} />
+                <Route path="contrats" element={<Contrats />} />
+                <Route path="reclamations" element={<Reclamations />} />
+                <Route path="rapports" element={<Rapports />} />
+                <Route path="parametres" element={<Parametres />} />
+                <Route path="lots" element={<Lots />} />
+                <Route path="notifications" element={<NotificationsCenter />} />
+              </Route>
+
+              {/* Redirection par défaut */}
+              <Route path="*" element={<Navigate to="/login" />} />
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { getFoyers } from "../../services/foyerService";
 import { getLots, createLot, updateLot, deleteLot } from "../../services/lotService";
+import { useToast } from "../../context/ToastContext";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
 
 const emptyLot = { reference: "", typeLot: "Appartement", superficie: "", loyer: "", statut: "LIBRE", idFoyer: "" };
 
@@ -13,6 +15,8 @@ function Lots() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyLot);
   const [notice, setNotice] = useState("");
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, onConfirm: null });
+  const { addToast } = useToast();
 
   const load = async () => {
     try {
@@ -51,21 +55,37 @@ function Lots() {
     event.preventDefault();
     if (!form.reference.trim() || !form.idFoyer) {
       setNotice("Sélectionnez un foyer et indiquez une référence.");
+      addToast({ type: "warning", message: "Sélectionnez un foyer et indiquez une référence." });
       return;
     }
     const payload = { ...form, superficie: Number(form.superficie), loyer: Number(form.loyer), idFoyer: Number(form.idFoyer) };
     try {
       if (editing) await updateLot(editing.idLot, payload); else await createLot(payload);
       setPanel(false); setEditing(null); setForm(emptyLot); setNotice("Lot enregistré avec succès."); await load();
+      addToast({ type: "success", message: "Lot enregistré avec succès." });
     } catch (error) {
       setNotice("Le lot n’a pas pu être enregistré. Vérifiez le serveur.");
+      addToast({ type: "error", message: "Le lot n’a pas pu être enregistré. Vérifiez le serveur." });
     }
   };
 
   const remove = async (lot) => {
-    if (!window.confirm(`Supprimer le lot ${lot.reference || lot.numero || ""} ?`)) return;
-    try { await deleteLot(lot.idLot); setNotice("Lot supprimé avec succès."); await load(); }
-    catch (error) { setNotice("Impossible de supprimer ce lot."); }
+    setConfirmDialog({
+      isOpen: true,
+      lot,
+      onConfirm: async () => {
+        setConfirmDialog({ isOpen: false });
+        try {
+          await deleteLot(lot.idLot);
+          setNotice("Lot supprimé avec succès.");
+          await load();
+          addToast({ type: "success", message: "Lot supprimé avec succès." });
+        } catch (error) {
+          setNotice("Impossible de supprimer ce lot.");
+          addToast({ type: "error", message: "Impossible de supprimer ce lot." });
+        }
+      },
+    });
   };
 
   return (
@@ -105,6 +125,15 @@ function Lots() {
           </form>
         </div>
       </div>}
+
+      {confirmDialog.isOpen && <ConfirmationDialog
+        message={`Supprimer le lot ${confirmDialog.lot?.reference || confirmDialog.lot?.numero || ""} ?`}
+        onConfirm={async () => {
+          if (confirmDialog.onConfirm) await confirmDialog.onConfirm();
+          setConfirmDialog({ isOpen: false });
+        }}
+        onCancel={() => setConfirmDialog({ isOpen: false })}
+      />}
     </div>
   );
 }

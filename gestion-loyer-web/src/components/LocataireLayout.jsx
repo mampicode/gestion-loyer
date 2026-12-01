@@ -1,13 +1,20 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { useEffect, useState } from "react";
 import logo from "../assets/logo-akany-flm.png";
+import ConfirmationDialog from "./ConfirmationDialog";
+import { getNotifications } from "../services/notificationService";
+import NotificationPopover from "./NotificationPopover";
 
 function LocataireLayout() {
   const { user, logoutUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const navItems = [
     { to: "/locataire", label: "Mon espace", icon: "▣" },
@@ -20,6 +27,15 @@ function LocataireLayout() {
   const lastName = user?.nom || "Diallo";
   const initials = `${firstName[0] || "A"}${lastName[0] || "D"}`.toUpperCase();
   const breadcrumb = location.pathname.includes("paiements") ? "Mes paiements" : location.pathname.includes("contrat") ? "Mon contrat" : location.pathname.includes("reclamations") ? "Réclamations" : "Mon espace";
+
+  useEffect(() => {
+    const id = user?.id || user?.idUtilisateur;
+    if (!id) return;
+    getNotifications(id).then((data) => setNotifications(Array.isArray(data) ? data : [])).catch(() => setNotifications([]));
+  }, [user]);
+
+  const unreadCount = notifications.filter((item) => item.lu !== "O").length;
+  const recentNotifications = notifications.slice().sort((a, b) => new Date(b.dateEnvoi || 0) - new Date(a.dateEnvoi || 0)).slice(0, 3);
 
   return (
     <div className="locataire-app app-layout">
@@ -40,7 +56,7 @@ function LocataireLayout() {
         </nav>
         <div className="sidebar-footer">
           <button type="button" className="sidebar-utility" onClick={toggleTheme}><span className="utility-icon">☼</span>{theme === "light" ? "Mode sombre" : "Mode clair"}</button>
-          <button type="button" className="sidebar-utility logout" onClick={() => { logoutUser(); navigate("/login"); }}><span className="utility-icon">↪</span>Déconnexion</button>
+          <button type="button" className="sidebar-utility logout" onClick={() => setDialogOpen(true)}><span className="utility-icon">↪</span>Déconnexion</button>
         </div>
       </aside>
       <main className="main-shell">
@@ -48,12 +64,24 @@ function LocataireLayout() {
           <div className="topbar-breadcrumb"><span>Espace locataire</span><span className="breadcrumb-separator">/</span><strong>{breadcrumb}</strong></div>
           <div className="topbar-actions">
             <button type="button" className="icon-button" aria-label="Rechercher">⌕</button>
-            <button type="button" className="icon-button" aria-label="Notifications">♧</button>
+            <div className="topbar-popover-wrap">
+              <button type="button" className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((value) => !value)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="topbar-icon-svg"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" /><path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+                {unreadCount > 0 && <span className="notification-dot" aria-label={`${unreadCount} notification(s) non lue(s)`}>{unreadCount > 99 ? "99+" : unreadCount}</span>}
+              </button>
+              {notificationsOpen && (
+                <NotificationPopover
+                  idUtilisateur={user?.id || user?.idUtilisateur}
+                  role="LOCATAIRE"
+                />
+              )}
+            </div>
             <div className="user-chip"><div className="user-avatar">{initials}</div><div className="user-meta"><span className="user-name">{firstName} {lastName}</span><small>Locataire • A-204</small></div></div>
           </div>
         </header>
         <div className="page-content"><Outlet /></div>
       </main>
+      <ConfirmationDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onConfirm={() => { logoutUser(); navigate("/login"); }} title="Déconnexion" message="Êtes-vous sûr de vouloir vous déconnecter ?" />
     </div>
   );
 }

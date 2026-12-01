@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getImpayesEnCours } from "../../services/paiementService";
+import { useToast } from "../../context/ToastContext";
 
 const formatCurrency = (value) =>
 	`${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Number(value) || 0)} Ar`;
@@ -56,6 +57,7 @@ function Impayes() {
 	const [search, setSearch] = useState("");
 	const [retardFilter, setRetardFilter] = useState("Tous les retards");
 	const [foyerFilter, setFoyerFilter] = useState("Tous les foyers");
+	const { addToast } = useToast();
 
 	useEffect(() => {
 		const load = async () => {
@@ -117,6 +119,7 @@ function Impayes() {
 					: row
 			)
 		);
+		addToast("Relance envoyée avec succès.", { type: "success" });
 	};
 
 	const exportCsv = () => {

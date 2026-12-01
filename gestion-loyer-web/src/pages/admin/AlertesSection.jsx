@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { getAlertes } from "../../services/dashboardService";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 
 function AlertesSection() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [alertes, setAlertes] = useState({
     nbImpayes: 0,
     totalDu: 0,
@@ -11,8 +13,14 @@ function AlertesSection() {
   });
 
   useEffect(() => {
-    getAlertes().then(setAlertes);
-  }, []);
+    getAlertes()
+      .then((data) => {
+        setAlertes(data);
+        if (data.nbImpayes > 0) addToast(`${data.nbImpayes} loyer(s) en retard`, { appearance: "warning" });
+        if (data.nbReclamations > 0) addToast(`${data.nbReclamations} réclamation(s) ouverte(s)`, { appearance: "warning" });
+      })
+      .catch(() => addToast("Impossible de charger les alertes", { appearance: "error" }));
+  }, [addToast]);
 
   return (
     <div className="card">
@@ -31,7 +39,10 @@ function AlertesSection() {
           {alertes.totalDu.toLocaleString()} Ar à recouvrer
         </p>
         <button
-          onClick={() => navigate("/admin/impayes")}
+          onClick={() => {
+            navigate("/admin/impayes");
+            addToast("Navigation vers les impayés", { appearance: "info" });
+          }}
           style={{ color: "#0d9488", background: "none", border: "none", cursor: "pointer", padding: 0 }}
         >
           Voir les impayés →
@@ -48,7 +59,10 @@ function AlertesSection() {
           {alertes.nbReclamations > 0 ? "Demandes à traiter" : "Aucune demande en attente"}
         </p>
         <button
-          onClick={() => navigate("/admin/reclamations")}
+          onClick={() => {
+            navigate("/admin/reclamations");
+            addToast("Navigation vers les réclamations", { appearance: "info" });
+          }}
           style={{ color: "#0d9488", background: "none", border: "none", cursor: "pointer", padding: 0 }}
         >
           Voir les réclamations →

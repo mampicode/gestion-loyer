@@ -3,6 +3,7 @@ import { createContrat, getContrats } from "../../services/contratService";
 import { getLots, getLotsLibres } from "../../services/lotService";
 import { getLocataires } from "../../services/locataireService";
 import { getFoyers } from "../../services/foyerService";
+import { useToast } from "../../context/ToastContext";
 
 const emptyForm = {
 	idLocataire: "",
@@ -29,6 +30,7 @@ function Contrats() {
 	const [submitting, setSubmitting] = useState(false);
 	const [form, setForm] = useState(emptyForm);
 	const pageSize = 6;
+	const { showToast } = useToast();
 
 	const load = async () => {
 		const [contratData, locataireData, freeLotData, allLotData, foyerData] = await Promise.all([
@@ -44,7 +46,7 @@ function Contrats() {
 
 		freeLots.forEach((lot) => combinedLots.set(String(lot.idLot), lot));
 		allLots
-			.filter((lot) => String(lot.statut || "LIBRE").toUpperCase() === "LIBRE")
+			.filter((lot) => ["LIBRE", "DISPONIBLE"].includes(String(lot.statut || "LIBRE").toUpperCase()))
 			.forEach((lot) => combinedLots.set(String(lot.idLot), lot));
 
 		setContrats(Array.isArray(contratData) ? contratData : []);
@@ -91,9 +93,10 @@ function Contrats() {
 		if (page > totalPages) setPage(totalPages);
 	}, [page, totalPages]);
 
-	const availableLots = lots.filter((lot) =>
-		String(lot.statut || "LIBRE").toUpperCase() === "LIBRE"
-	);
+	const availableLots = lots.filter((lot) => {
+		const statut = String(lot.statut || "LIBRE").toUpperCase();
+		return statut === "LIBRE" || statut === "DISPONIBLE";
+	});
 
 	const filteredAvailableLots = form.idFoyer
 		? availableLots
@@ -137,6 +140,7 @@ function Contrats() {
 		event.preventDefault();
 		if (!form.idLocataire || !form.idFoyer || !form.idLot || !form.dateDebut || !form.montantLoyer) {
 			setMessage("Sélectionnez un locataire, un foyer actif, un lot disponible et renseignez les informations obligatoires.");
+			showToast("Informations obligatoires", "Sélectionnez un locataire, un foyer et un lot disponibles.", "warning");
 			return;
 		}
 		setSubmitting(true);
@@ -160,8 +164,11 @@ function Contrats() {
 			setFoyerFilter("Tous les foyers");
 			setPage(1);
 			await load();
+			showToast("Contrat créé avec succès.", "");
 		} catch (error) {
-			setMessage(error?.response?.data?.message || "Le contrat n’a pas pu être créé. Vérifiez la disponibilité du lot.");
+			const message = error?.response?.data?.message || "Le contrat n’a pas pu être créé. Vérifiez la disponibilité du lot.";
+			setMessage(message);
+			showToast("Contrat non créé", message, "error");
 		} finally {
 			setSubmitting(false);
 		}

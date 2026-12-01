@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { registerLocataire } from "../../services/authService";
 import { getLocataires, getUtilisateurs } from "../../services/locataireService";
+import { useToast } from "../../context/ToastContext";
 
 const initialForm = {
   prenom: "",
@@ -23,6 +24,7 @@ function LocatairesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(initialForm);
   const pageSize = 6;
+  const { addToast } = useToast();
 
   const load = async () => {
     const [locataireData, utilisateurData] = await Promise.all([
@@ -113,13 +115,14 @@ function LocatairesPage() {
     try {
       const response = await registerLocataire(form);
       setMessage(response?.message || "Compte locataire créé avec succès.");
+      addToast("Compte locataire créé avec succès.", { appearance: "success" });
       setForm(initialForm);
       setInviteOpen(false);
       await load();
     } catch (error) {
-      setMessage(
-        error?.response?.data?.message || "Impossible d’inscrire ce locataire."
-      );
+      const message = error?.response?.data?.message || "Impossible d’inscrire ce locataire.";
+      setMessage(message);
+      addToast(message, { appearance: "error" });
     } finally {
       setSubmitting(false);
     }

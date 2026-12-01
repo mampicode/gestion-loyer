@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getReclamationsLocataire, createReclamation } from "../../services/reclamationService";
 import { uploadDocument } from "../../services/locataireService";
@@ -18,6 +19,7 @@ function ReclamationsLocataire() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const { toast } = useToast();
   const [reclamations, setReclamations] = useState([]);
   const [contrats, setContrats] = useState([]);
   const [newOpen, setNewOpen] = useState(false);
@@ -104,9 +106,12 @@ function ReclamationsLocataire() {
       setForm({ typeReclamation: "Plomberie", titre: "", description: "" });
       setPhotos([]);
       setMessage("Votre réclamation a été envoyée au gestionnaire.");
+      toast.success("Réclamation envoyée avec succès.");
       await load();
     } catch (error) {
-      setMessage(error?.response?.data?.message || "La réclamation n’a pas pu être envoyée.");
+      const message = error?.response?.data?.message || "La réclamation n’a pas pu être envoyée.";
+      setMessage(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

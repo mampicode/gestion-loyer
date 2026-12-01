@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getPaiementsContrat, getImpayesEnCours, createPaiement } from "../../services/paiementService";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import "./PaiementsLocataire.css";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
@@ -18,6 +19,7 @@ const dateText = (value) => {
 function PaiementsLocataire() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [contrats, setContrats] = useState([]);
   const [paiements, setPaiements] = useState([]);
   const [impayes, setImpayes] = useState([]);
@@ -90,9 +92,14 @@ function PaiementsLocataire() {
         statut: "EN_ATTENTE",
       });
       setMessage("Votre déclaration est prise en compte et attend la validation du gestionnaire.");
+      toast.success("Paiement déclaré avec succès.");
+      toast("Déclaration envoyée", "Elle attend la validation du gestionnaire.");
+      toast.warning("Votre déclaration attend la validation", "Le paiement sera pris en compte après contrôle du gestionnaire.");
       await load();
     } catch (error) {
-      setMessage(error?.response?.data?.message || "La déclaration n’a pas pu être enregistrée.");
+      const message = error?.response?.data?.message || "La déclaration n’a pas pu être enregistrée.";
+      setMessage(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

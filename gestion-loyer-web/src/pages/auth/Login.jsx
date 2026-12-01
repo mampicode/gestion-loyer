@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import logo from "../../assets/logo-akany-flm.png";
 
 function Login() {
@@ -13,6 +14,7 @@ function Login() {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const { loginUser } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -39,17 +41,21 @@ function Login() {
 
       if (data?.message === "Connexion réussie" || data?.role || data?.email || normalizedUser.id) {
         loginUser(normalizedUser);
+        addToast(`Bienvenue ${normalizedUser.prenom} !`, { appearance: "success" });
         navigate(normalizedRole === "ADMIN" ? "/admin" : "/locataire");
         return;
       }
 
-      setMessage(data?.message || "Email ou mot de passe incorrect");
+      const message = data?.message || "Email ou mot de passe incorrect";
+      setMessage(message);
+      addToast(message, { appearance: "error" });
       setIsError(true);
     } catch (error) {
       const errMessage =
         error?.response?.data?.message ||
         "Impossible de contacter le backend local. Vérifiez que le serveur Spring Boot est démarré sur http://localhost:8080.";
       setMessage(errMessage);
+      addToast(errMessage, { appearance: "error" });
       setIsError(true);
     }
   };

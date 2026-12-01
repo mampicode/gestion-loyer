@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import logo from "../../assets/logo-akany-flm.png";
 
 function ForgotPassword() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setMessage("Code envoyé avec succès.");
+    addToast("Code de récupération envoyé à votre adresse e-mail.", { appearance: "success" });
   };
 
   return (

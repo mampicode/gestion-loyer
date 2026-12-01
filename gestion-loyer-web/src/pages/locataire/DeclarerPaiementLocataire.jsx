@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getPaiementsContrat, getImpayesEnCours, createPaiement } from "../../services/paiementService";
 import { uploadDocument } from "../../services/locataireService";
@@ -12,6 +13,7 @@ function DeclarerPaiementLocataire() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const { toast } = useToast();
   const [contrats, setContrats] = useState([]);
   const [paiements, setPaiements] = useState([]);
   const [impayes, setImpayes] = useState([]);
@@ -97,9 +99,13 @@ function DeclarerPaiementLocataire() {
       if (justificatif && idLocataire) {
         await uploadDocument(idLocataire, "JUSTIFICATIF_PAIEMENT", justificatif);
       }
+      toast.success("Déclaration de paiement envoyée avec succès.");
+      toast("Votre déclaration a été envoyée", "Elle attend la validation du gestionnaire.");
       navigate("/locataire/paiements", { replace: true, state: { declarationSuccess: true } });
     } catch (error) {
-      setMessage(error?.response?.data?.message || "La déclaration n’a pas pu être enregistrée.");
+      const message = error?.response?.data?.message || "La déclaration n’a pas pu être enregistrée.";
+      setMessage(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

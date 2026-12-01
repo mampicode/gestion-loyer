@@ -3,29 +3,34 @@ import { useNavigate, useParams } from "react-router-dom";
 import { createFoyer, getFoyers, updateFoyer, deleteFoyer } from "../../services/foyerService";
 import MapPicker from "../../components/MapPicker";
 import AddressAutocomplete from "../../components/AddressAutocomplete";
+import { useToast } from "../../context/ToastContext";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
 
 function FoyerForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
-  const [position, setPosition] = useState([5.3599, -3.9870]);
+  const [position, setPosition] = useState([-21.4536, 47.0857]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [showLotDraft, setShowLotDraft] = useState(false);
   const [lotDraft, setLotDraft] = useState({ reference: "", typeLot: "Appartement", superficie: "", loyer: "" });
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const [form, setForm] = useState({
     nom: "",
     typeFoyer: "Immeuble",
     adresse: "",
-    ville: "Abidjan",
+    ville: "Fianarantsoa",
     quartier: "",
-    latitude: "5.3599",
-    longitude: "-3.9870",
+    latitude: "-21.4536",
+    longitude: "47.0857",
     description: "",
     statut: "ACTIF",
   });
+
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (!isEdit) return;
@@ -34,8 +39,8 @@ function FoyerForm() {
       if (!foyer) return;
       const next = {
         ...foyer,
-        latitude: foyer.latitude ?? "5.3599",
-        longitude: foyer.longitude ?? "-3.9870",
+        latitude: foyer.latitude ?? "-21.4536",
+        longitude: foyer.longitude ?? "47.0857",
       };
       setForm(next);
       setPosition([Number(next.latitude), Number(next.longitude)]);
@@ -71,6 +76,7 @@ function FoyerForm() {
     event.preventDefault();
     if (!validate()) {
       setNotice("Veuillez corriger les champs obligatoires.");
+      showToast("Informations obligatoires", "Veuillez corriger les champs requis.", "warning");
       return;
     }
 
@@ -80,12 +86,14 @@ function FoyerForm() {
 
     try {
       const saved = isEdit ? await updateFoyer(id, payload) : await createFoyer(payload);
+      showToast(isEdit ? "Foyer modifié avec succès." : "Foyer créé avec succès.", "success");
       if (!isEdit && lotDraft.reference.trim()) {
         localStorage.setItem("pendingLotDraft", JSON.stringify({ ...lotDraft, foyerId: saved.idFoyer, foyerName: saved.nom }));
       }
-      navigate("/admin/foyers", { state: { notice: isEdit ? "Foyer modifié avec succès." : "Foyer créé avec succès." } });
+      navigate("/admin/foyers");
     } catch (error) {
       setNotice("Impossible d’enregistrer le foyer. Vérifiez la connexion au serveur puis réessayez.");
+      showToast("Impossible d’enregistrer le foyer", "Vérifiez la connexion au serveur puis réessayez.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -95,9 +103,11 @@ function FoyerForm() {
     if (!window.confirm("Voulez-vous vraiment supprimer ce foyer ?")) return;
     try {
       await deleteFoyer(id);
-      navigate("/admin/foyers", { state: { notice: "Foyer supprimé avec succès." } });
+      showToast("Foyer supprimé avec succès.", "success");
+      navigate("/admin/foyers");
     } catch (error) {
       setNotice("Impossible de supprimer ce foyer.");
+      showToast("Impossible de supprimer ce foyer", "Réessayez après vérification du serveur.", "error");
     }
   };
 
@@ -140,19 +150,19 @@ function FoyerForm() {
 
             <div className="field-block split-left">
               <label htmlFor="ville">Ville <span className="required">*</span></label>
-              <input id="ville" className={`foyer-input ${errors.ville ? "field-error" : ""}`} name="ville" value={form.ville} onChange={handleChange} placeholder="Abidjan" />
+              <input id="ville" className={`foyer-input ${errors.ville ? "field-error" : ""}`} name="ville" value={form.ville} onChange={handleChange} placeholder="Fianarantsoa" />
               {errors.ville && <small className="field-message">{errors.ville}</small>}
             </div>
 
             <div className="field-block split-right">
               <label htmlFor="quartier">Quartier <span className="required">*</span></label>
-              <input id="quartier" className={`foyer-input ${errors.quartier ? "field-error" : ""}`} name="quartier" value={form.quartier} onChange={handleChange} placeholder="Cocody" />
+              <input id="quartier" className={`foyer-input ${errors.quartier ? "field-error" : ""}`} name="quartier" value={form.quartier} onChange={handleChange} placeholder="Andrainjato" />
               {errors.quartier && <small className="field-message">{errors.quartier}</small>}
             </div>
 
             <div className="field-block full">
               <label htmlFor="adresse">Adresse complète <span className="required">*</span></label>
-              <AddressAutocomplete value={form.adresse} onChange={(value) => { setForm((current) => ({ ...current, adresse: value })); setErrors((current) => ({ ...current, adresse: "" })); }} placeholder="Boulevard des Jardins, rue 24" />
+              <AddressAutocomplete value={form.adresse} onChange={(value) => { setForm((current) => ({ ...current, adresse: value })); setErrors((current) => ({ ...current, adresse: "" })); }} placeholder="Rue de l'Université, Andrainjato" />
               {errors.adresse && <small className="field-message">{errors.adresse}</small>}
             </div>
 
@@ -198,12 +208,23 @@ function FoyerForm() {
       </div>
 
       <div className="foyer-form-footer">
-        {isEdit && <button type="button" className="delete-btn" onClick={handleDelete}>Supprimer</button>}
+        {isEdit && <button type="button" className="delete-btn" onClick={() => setShowDeleteDialog(true)}>Supprimer</button>}
         <div className="foyer-form-footer-actions">
           <button type="button" className="cancel-btn" onClick={() => navigate("/admin/foyers")}>Annuler</button>
           <button type="submit" className="confirm-btn" disabled={submitting}>{submitting ? "Enregistrement..." : isEdit ? "Enregistrer les modifications" : "Créer le foyer →"}</button>
         </div>
       </div>
+
+      {showDeleteDialog && (
+        <ConfirmationDialog
+          onClose={() => setShowDeleteDialog(false)}
+          onConfirm={handleDelete}
+          title="Confirmer la suppression"
+          message="Voulez-vous vraiment supprimer ce foyer ? Cette action est irréversible."
+          confirmText="Supprimer"
+          cancelText="Annuler"
+        />
+      )}
     </form>
   );
 }

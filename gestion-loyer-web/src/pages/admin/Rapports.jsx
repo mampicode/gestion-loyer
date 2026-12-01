@@ -4,6 +4,7 @@ import {
 	getRapportImpayes,
 	getRapportPaiements,
 } from "../../services/rapportService";
+import { useToast } from "../../context/ToastContext";
 
 const emptyReportStats = [
 	{ label: "Chiffre d’affaires", value: "0", kicker: "Ar • Chargement", type: "primary" },
@@ -26,6 +27,7 @@ function Rapports() {
 	const [paymentModes, setPaymentModes] = useState(emptyPaymentModes);
 	const [foyerRows, setFoyerRows] = useState([]);
 	const [exportMessage, setExportMessage] = useState("");
+	const { addToast } = useToast();
 
 	useEffect(() => {
 		const load = async () => {
@@ -168,6 +170,7 @@ function Rapports() {
 		link.remove();
 		URL.revokeObjectURL(url);
 		setExportMessage("Rapport exporté avec succès.");
+		addToast("Rapport exporté avec succès.");
 		window.setTimeout(() => setExportMessage(""), 2200);
 	};
 

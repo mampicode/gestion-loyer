@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import logo from "../../assets/logo-akany-flm.png";
 
 function Register() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -22,6 +24,7 @@ function Register() {
     }
 
     setMessage("Compte activé avec succès.");
+    addToast("Compte activé avec succès.", { appearance: "success" });
   };
 
   return (

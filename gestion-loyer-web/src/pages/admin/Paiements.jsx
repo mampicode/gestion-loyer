@@ -5,6 +5,7 @@ import {
 	createPaiement,
 	getPaiements,
 } from "../../services/paiementService";
+import { useToast } from "../../context/ToastContext";
 
 const DEFAULT_CONTRACTS = [
 	{
@@ -52,6 +53,7 @@ const parseAmount = (raw) => {
 
 function Paiements() {
 	const navigate = useNavigate();
+	const { addToast } = useToast();
 	const [contracts, setContracts] = useState(DEFAULT_CONTRACTS);
 	const [selectedContractId, setSelectedContractId] = useState(
 		DEFAULT_CONTRACTS[0].idContrat
@@ -153,9 +155,11 @@ function Paiements() {
 		try {
 			await createPaiement(payload);
 			setMessage("Paiement enregistré avec succès.");
+			addToast("Paiement enregistré avec succès.", { appearance: "success" });
 		} catch (error) {
 			console.warn("Le paiement est simulé localement car l’API n’est pas disponible.", error);
 			setMessage("Paiement enregistré avec succès.");
+			addToast("Paiement enregistré avec succès.", { appearance: "success" });
 		}
 	};
 
@@ -541,7 +545,9 @@ function PaiementInterface() {
 			setMessage("Paiement enregistré avec succès.");
 			await load();
 		} catch (error) {
-			setMessage(error?.response?.data?.message || "Le paiement n’a pas pu être enregistré.");
+			const message = error?.response?.data?.message || "Le paiement n’a pas pu être enregistré.";
+			setMessage(message);
+			addToast(message, { appearance: "error" });
 		} finally {
 			setSubmitting(false);
 		}

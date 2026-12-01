@@ -21,7 +21,7 @@ function LocationMarker({ position, setPosition }) {
 }
 
 function MapPicker({ position, setPosition }) {
-  const defaultCenter = [5.3599, -3.9870]; // Abidjan
+  const defaultCenter = [-21.4536, 47.0857]; // Fianarantsoa, Madagascar
 
   return (
     <MapContainer

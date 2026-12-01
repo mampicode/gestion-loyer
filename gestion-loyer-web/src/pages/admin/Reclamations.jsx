@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getReclamations, updateReclamationStatut } from "../../services/reclamationService";
+import { useToast } from "../../context/ToastContext";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
 
 const initialClaims = [];
 
@@ -44,6 +46,9 @@ function Reclamations() {
   const [priority, setPriority] = useState("Toutes");
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState(null);
+  const { addToast } = useToast();
 
   useEffect(() => {
     const load = async () => {
@@ -98,13 +103,22 @@ function Reclamations() {
 
   const handleSelect = (id) => setSelectedId(id);
 
-  const handleStatusChange = async (nextStatus) => {
+  const handleStatusChange = (nextStatus) => {
+    if (!selectedRow) return;
+
+    setPendingStatus(nextStatus);
+    setDialogOpen(true);
+  };
+
+  const confirmStatusChange = async (nextStatus) => {
     if (!selectedRow) return;
 
     try {
       await updateReclamationStatut(selectedRow.id, nextStatus === "Résolu" ? "RESOLUE" : nextStatus === "En cours" ? "EN_COURS" : "OUVERTE");
+      addToast(`Réclamation ${selectedRow.id} mise à jour en ${nextStatus}`, { appearance: "success" });
     } catch (error) {
       console.warn("Impossible de mettre à jour le statut côté API", error);
+      addToast("Erreur lors de la mise à jour de la réclamation", { appearance: "error" });
     }
 
     setRows((currentRows) =>
@@ -121,6 +135,8 @@ function Reclamations() {
           : row
       )
     );
+
+    setDialogOpen(false);
   };
 
   const handleAddNote = () => {
@@ -288,6 +304,16 @@ function Reclamations() {
           )}
         </section>
       </div>
+
+      {dialogOpen && (
+        <ConfirmationDialog
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          onConfirm={() => confirmStatusChange(pendingStatus)}
+          title="Confirmation de changement de statut"
+          message={`Êtes-vous sûr de vouloir marquer cette réclamation comme "${pendingStatus}" ?`}
+        />
+      )}
     </div>
   );
 }

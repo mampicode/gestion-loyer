@@ -33,7 +33,7 @@ public class ContratService {
         Lot lot = lotRepository.findById(idLot)
                 .orElseThrow(() -> new RuntimeException("Lot introuvable"));
 
-        if (!"LIBRE".equalsIgnoreCase(lot.getStatut())) {
+        if (!"DISPONIBLE".equalsIgnoreCase(lot.getStatut())) {
             throw new RuntimeException("Ce lot n'est pas disponible");
         }
 
@@ -74,7 +74,7 @@ public class ContratService {
         contratRepository.save(contrat);
 
         Lot lot = contrat.getLot();
-        lot.setStatut("LIBRE");
+        lot.setStatut("DISPONIBLE");
         lotRepository.save(lot);
 
         return contrat;

@@ -23,7 +23,7 @@ function FoyerDetail() {
   const [lots, setLots] = useState([]);
   const [filtre, setFiltre] = useState("TOUS");
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ reference: "", typeLot: "Appartement", loyer: "" });
+  const [form, setForm] = useState({ typeLot: "Appartement", superficie: "", loyer: "" });
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const load = async () => {
@@ -49,9 +49,19 @@ function FoyerDetail() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (String(foyer?.typeFoyer || "").toUpperCase() === "MAISON") {
+      toast.error("Une maison ne peut contenir qu’un seul lot.");
+      return;
+    }
     try {
-      await createLot({ ...form, idFoyer: Number(id), loyer: Number(form.loyer), statut: "DISPONIBLE" });
-      setForm({ reference: "", typeLot: "Appartement", loyer: "" });
+      await createLot({
+        typeLot: form.typeLot,
+        superficie: Number(form.superficie || 0),
+        idFoyer: Number(id),
+        loyer: Number(form.loyer),
+        statut: "DISPONIBLE",
+      });
+      setForm({ typeLot: "Appartement", superficie: "", loyer: "" });
       setShowForm(false);
       load();
       toast.success("Lot créé avec succès.");
@@ -90,12 +100,14 @@ function FoyerDetail() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button style={{ padding: "10px 18px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#fff", cursor: "pointer", fontWeight: 500 }}>
+          <button onClick={() => navigate(`/admin/foyers/${id}/modifier`)} style={{ padding: "10px 18px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#fff", cursor: "pointer", fontWeight: 500 }}>
             Modifier
           </button>
-          <button onClick={() => setShowForm(!showForm)} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#0d9488", color: "#fff", cursor: "pointer", fontWeight: 600 }}>
-            + Ajouter un lot
-          </button>
+          {String(foyer.typeFoyer || "").toUpperCase() !== "MAISON" && (
+            <button onClick={() => setShowForm(!showForm)} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#0d9488", color: "#fff", cursor: "pointer", fontWeight: 600 }}>
+              + Ajouter un lot
+            </button>
+          )}
         </div>
       </div>
 
@@ -130,11 +142,11 @@ function FoyerDetail() {
       {/* Formulaire */}
       {showForm && (
         <form onSubmit={handleCreate} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 16, display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 12, alignItems: "end", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
-          <input className="input" placeholder="Référence (ex: A-204)" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} required />
           <select className="input" value={form.typeLot} onChange={(e) => setForm({ ...form, typeLot: e.target.value })}>
             <option>Appartement</option><option>Studio</option><option>Chambre</option>
           </select>
-          <input className="input" type="number" placeholder="Loyer" value={form.loyer} onChange={(e) => setForm({ ...form, loyer: e.target.value })} />
+          <input className="input" type="number" min="0" placeholder="Surface (m²)" value={form.superficie} onChange={(e) => setForm({ ...form, superficie: e.target.value })} required />
+          <input className="input" type="number" min="0" placeholder="Loyer (Ar)" value={form.loyer} onChange={(e) => setForm({ ...form, loyer: e.target.value })} required />
           <button type="submit" style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: "#0d9488", color: "#fff", cursor: "pointer", fontWeight: 600 }}>Ajouter</button>
         </form>
       )}

@@ -23,6 +23,18 @@ public class LotService {
     public Lot ajouter(Lot lot, Long idFoyer) {
         Foyer foyer = foyerRepository.findById(idFoyer)
                 .orElseThrow(() -> new RuntimeException("Foyer introuvable"));
+        List<Lot> lotsExistants = lotRepository.findByFoyerIdFoyer(idFoyer);
+
+        if ("MAISON".equalsIgnoreCase(foyer.getTypeFoyer()) && !lotsExistants.isEmpty()) {
+            throw new RuntimeException("Une maison ne peut contenir qu’un seul lot");
+        }
+
+        if (lot.getNumero() == null || lot.getNumero().isBlank()) {
+            String type = lot.getTypeLot() == null ? "" : lot.getTypeLot().toUpperCase();
+            String prefix = type.startsWith("STUDIO") ? "ST" : type.startsWith("CHAMBRE") ? "CH" : type.startsWith("MAISON") ? "M" : "A";
+            lot.setNumero(prefix + "-" + String.format("%03d", lotsExistants.size() + 1));
+        }
+
         lot.setFoyer(foyer);
         return lotRepository.save(lot);
     }
@@ -36,7 +48,7 @@ public class LotService {
     }
 
     public List<Lot> listerLibres() {
-        return lotRepository.findByStatut("LIBRE");
+        return lotRepository.findByStatut("DISPONIBLE");
     }
 
     public Optional<Lot> trouverParId(Long id) {

@@ -34,7 +34,7 @@ public class Lot {
     private Double caution;
 
     @Column(name = "statut", length = 30)
-    private String statut = "LIBRE";
+    private String statut;
 
     @Column(name = "description", length = 500)
     private String description;

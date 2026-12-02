@@ -105,7 +105,12 @@ public class AuthService {
         locataire.setPieceIdentite(request.getPieceIdentite());
         locataireRepository.save(locataire);
 
-        return new MessageResponse("Compte locataire créé avec succès. Mot de passe temporaire : 123456");
+        try {
+            emailService.sendLocataireAccessEmail(request.getEmail(), request.getNom(), request.getPrenom(), "123456");
+            return new MessageResponse("Compte locataire créé avec succès. Les identifiants ont été envoyés par e-mail.");
+        } catch (Exception exception) {
+            return new MessageResponse("Compte locataire créé avec succès. Mot de passe temporaire : 123456. L'e-mail n'a pas pu être envoyé.");
+        }
     }
 
     public MessageResponse forgotPassword(ForgotPasswordRequest request) {

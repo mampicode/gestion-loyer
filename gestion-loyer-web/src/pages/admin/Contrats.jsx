@@ -94,8 +94,8 @@ function Contrats() {
 	}, [page, totalPages]);
 
 	const availableLots = lots.filter((lot) => {
-		const statut = String(lot.statut || "LIBRE").toUpperCase();
-		return statut === "LIBRE" || statut === "DISPONIBLE";
+		const statut = String(lot.statut || "DISPONIBLE").toUpperCase() === "LIBRE" ? "DISPONIBLE" : String(lot.statut || "DISPONIBLE").toUpperCase();
+		return statut === "DISPONIBLE";
 	});
 
 	const filteredAvailableLots = form.idFoyer
@@ -319,9 +319,9 @@ function Contrats() {
 													? "Sélectionner un lot disponible"
 													: "Sélectionnez d’abord un foyer"}
 										</option>
-										{filteredAvailableLots.map((lot) => (
+										{filteredAvailableLots.filter((lot) => String(lot.statut || "DISPONIBLE").toUpperCase() === "DISPONIBLE").map((lot) => (
 											<option key={lot.idLot} value={lot.idLot}>
-												{lot.numero || `Lot ${lot.idLot}`} • {lot.typeLot || "Appartement"} • {Number(lot.loyerBase || 0).toLocaleString("fr-FR")} Ar
+												{lot.numero || `Lot ${selectedLot.idLot}`} • {lot.typeLot || "Appartement"} • {Number(lot.loyerBase || 0).toLocaleString("fr-FR")} Ar
 											</option>
 										))}
 									</select>

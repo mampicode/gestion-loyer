@@ -49,14 +49,11 @@ public class LotController {
         lot.setNombrePieces(resolveInteger(payload, "nombrePieces", "pieces"));
         lot.setEtage(resolveInteger(payload, "etage", "etageLot"));
 
-        if (lot.getNumero() == null || lot.getNumero().isBlank()) {
-            lot.setNumero("LOT-" + System.currentTimeMillis());
+        if (lot.getStatut() == null || lot.getStatut().isBlank()) {
+            lot.setStatut("DISPONIBLE");
         }
         if (lot.getTypeLot() == null || lot.getTypeLot().isBlank()) {
             lot.setTypeLot("Appartement");
-        }
-        if (lot.getStatut() == null || lot.getStatut().isBlank()) {
-            lot.setStatut("LIBRE");
         }
 
         return lotService.ajouter(lot, foyerId);

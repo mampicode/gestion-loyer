@@ -91,13 +91,21 @@ function FoyerForm() {
       if (!isEdit && form.typeFoyer === "Immeuble" && lotDraft.reference.trim()) {
         await createLot({
           idFoyer: saved.idFoyer,
-          reference: lotDraft.reference,
           typeLot: lotDraft.typeLot,
           superficie: Number(lotDraft.superficie || 0),
           loyer: Number(lotDraft.loyer || 0),
-          statut: "LIBRE",
+          statut: "DISPONIBLE",
         });
         showToast("Foyer créé avec succès", "Le premier lot a également été enregistré.", "success");
+      } else if (!isEdit && form.typeFoyer === "Maison") {
+        await createLot({
+          idFoyer: saved.idFoyer,
+          typeLot: "Maison",
+          superficie: 0,
+          loyer: 0,
+          statut: "DISPONIBLE",
+        });
+        showToast("Maison créée avec succès", "Son lot unique a également été enregistré.", "success");
       } else {
         showToast(isEdit ? "Foyer modifié avec succès." : "Foyer créé avec succès.", "success");
       }

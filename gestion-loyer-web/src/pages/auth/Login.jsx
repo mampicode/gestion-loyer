@@ -180,7 +180,17 @@ function Login() {
 
             {message && <div className={`alert ${isError ? "error" : "success"}`}>{message}</div>}
 
-            <p className="account-note">Votre compte est créé par votre gestionnaire.</p>
+            <div className="account-note">
+              <span>Votre compte est créé par votre gestionnaire.</span>
+              <br />
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => navigate("/register")}
+              >
+                Activer mon compte locataire
+              </button>
+            </div>
             <div className="legal-note">Vos données restent confidentielles et protégées.</div>
           </div>
         </main>

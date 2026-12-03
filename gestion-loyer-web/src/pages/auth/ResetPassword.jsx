@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { forgotPassword } from "../../services/authService";
+import { useToast } from "../../context/ToastContext";
 import logo from "../../assets/logo-akany-flm.png";
+// import "../../styles/verifier-code.css";
 
 function ResetPassword() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { addToast } = useToast();
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [countdown, setCountdown] = useState(48);
+  const [resending, setResending] = useState(false);
+  const email = location.state?.email || "";
   const inputRefs = useRef([]);
 
   useEffect(() => {
@@ -56,14 +63,43 @@ function ResetPassword() {
     inputRefs.current[Math.min(pasted.length, 5)]?.focus();
   };
 
-  const resetCountdown = () => {
-    setCountdown(48);
+  const resetCountdown = async () => {
+    if (!email || resending) return;
+    setResending(true);
+    try {
+      await forgotPassword(email);
+      setCountdown(48);
+      addToast("Un nouveau code a été envoyé.", { appearance: "success" });
+    } catch (error) {
+      addToast("Impossible de renvoyer le code.", { appearance: "error" });
+    } finally {
+      setResending(false);
+    }
   };
 
   const formatCountdown = (value) => {
     const minutes = String(Math.floor(value / 60)).padStart(2, "0");
     const seconds = String(value % 60).padStart(2, "0");
     return `${minutes}:${seconds}`;
+  };
+
+  const handleSubmit = () => {
+    const codeString = code.join("");
+    if (!email) {
+      addToast("Adresse e-mail manquante. Recommencez la procédure.", { appearance: "error" });
+      navigate("/forgot-password");
+      return;
+    }
+    if (codeString.length !== 6) {
+      addToast("Saisissez les 6 chiffres du code envoyé par e-mail.", { appearance: "error" });
+      return;
+    }
+
+    navigate("/new-password", { state: { email, codeOtp: codeString } });
+  };
+
+  const handleResend = async () => {
+    await resetCountdown();
   };
 
   return (
@@ -105,7 +141,7 @@ function ResetPassword() {
             <p className="verification-subtitle">
               Saisissez le code à 6 chiffres envoyé à
               <br />
-              aicha.diallo@email.com.
+              {email}.
             </p>
 
             <div className="verification-code-row" onPaste={handlePaste}>
@@ -127,11 +163,11 @@ function ResetPassword() {
               ))}
             </div>
 
-            <button type="button" className="verification-resend" onClick={resetCountdown}>
-              Renvoyer le code dans {formatCountdown(countdown)}
+            <button type="button" className="verification-resend" onClick={handleResend} disabled={resending}>
+              {resending ? "Envoi en cours..." : `Renvoyer le code dans ${formatCountdown(countdown)}`}
             </button>
 
-            <button className="verification-submit" type="button">
+            <button className="verification-submit" type="button" onClick={handleSubmit}>
               Vérifier le code <span aria-hidden="true">→</span>
             </button>
 

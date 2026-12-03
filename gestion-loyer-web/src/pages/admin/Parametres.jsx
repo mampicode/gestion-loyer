@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { registerLocataire } from "../../services/authService";
+import { useNavigate } from "react-router-dom";
+import { registerLocataire, forgotPassword } from "../../services/authService";
 import { getLocataires, getUtilisateurs } from "../../services/locataireService";
 import { useToast } from "../../context/ToastContext";
+import "../../styles/compte-cree.css";
 
 const initialForm = {
   prenom: "",
@@ -23,7 +25,10 @@ function LocatairesPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(initialForm);
+  const [createdLocataire, setCreatedLocataire] = useState(null);
+  const [resending, setResending] = useState(false);
   const pageSize = 6;
+  const navigate = useNavigate();
   const { addToast } = useToast();
 
   const load = async () => {
@@ -124,12 +129,14 @@ function LocatairesPage() {
       setMessage(responseMessage);
       if (/existe déjà|introuvable|impossible/i.test(responseMessage)) {
         addToast(responseMessage, { appearance: "error" });
+        setInviteOpen(true);
         return;
       }
-      addToast(responseMessage, { appearance: "success" });
+      setCreatedLocataire({ ...form });
       setForm(initialForm);
       setInviteOpen(false);
       await load();
+      addToast(responseMessage, { appearance: "success" });
     } catch (error) {
       const message = error?.response?.data?.message || "Impossible d’inscrire ce locataire.";
       setMessage(message);
@@ -139,10 +146,110 @@ function LocatairesPage() {
     }
   };
 
+  const handlePasswordReset = async (email) => {
+    if (!email) return;
+    setResending(true);
+    try {
+      await forgotPassword(email);
+      addToast("E-mail d’activation renvoyé avec succès.", {
+        appearance: "success",
+      });
+    } catch (error) {
+      addToast("Erreur lors de l'envoi de l'e-mail.", { appearance: "error" });
+    } finally {
+      setResending(false);
+    }
+  };
+
   const activeCount = rows.filter((row) => row.statut === "ACTIF").length;
   const pendingCount = rows.filter((row) =>
     ["INACTIF", "INVITE", "EN_ATTENTE", "PENDING"].includes(row.statut)
   ).length;
+
+  if (createdLocataire) {
+    const createdName = `${createdLocataire.prenom} ${createdLocataire.nom}`.trim();
+
+    return (
+      <div className="compte-cree-page">
+        <div className="compte-cree-breadcrumb">
+          <button type="button" onClick={() => setCreatedLocataire(null)}>
+            Gestion locative
+          </button>
+          <span>/</span>
+          <strong>Compte créé</strong>
+        </div>
+
+        <div className="compte-cree-heading">
+          <button
+            type="button"
+            className="compte-cree-back"
+            onClick={() => setCreatedLocataire(null)}
+          >
+            ← Retour aux utilisateurs
+          </button>
+          <h1>Le compte locataire est créé</h1>
+          <p>{createdLocataire.prenom} peut maintenant accéder à son espace personnel.</p>
+        </div>
+
+        <section className="compte-cree-card" aria-label="Compte locataire créé">
+          <span className="compte-cree-success-badge">Compte créé avec succès</span>
+
+          <h2>L’accès temporaire a été envoyé.</h2>
+          <p className="compte-cree-email-label">Un e-mail d’activation a été envoyé à :</p>
+          <strong className="compte-cree-email">{createdLocataire.email}</strong>
+
+          <div className="compte-cree-profile">
+            <div>
+              <strong>{createdName}</strong>
+              <p>
+                Locataire
+                <span>•</span>
+                En attente d’activation
+                <span>•</span>
+                Sans contrat
+              </p>
+            </div>
+          </div>
+
+          <p className="compte-cree-help">
+            À sa première connexion, {createdLocataire.prenom} remplacera son mot de passe temporaire.
+            <br />
+            Vous pourrez dès maintenant préparer son contrat de location.
+          </p>
+
+          <div className="compte-cree-actions">
+            <button
+              type="button"
+              className="compte-cree-secondary"
+              onClick={() => setCreatedLocataire(null)}
+            >
+              Voir les utilisateurs
+            </button>
+            <button
+              type="button"
+              className="compte-cree-primary"
+              onClick={() => navigate("/admin/contrats")}
+            >
+              Créer son contrat <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+
+        <button
+          type="button"
+          className="compte-cree-resend"
+          disabled={resending}
+          onClick={() => handlePasswordReset(createdLocataire.email)}
+        >
+          {resending ? "Envoi en cours..." : "Renvoyer l’e-mail d’activation"}
+        </button>
+
+        <p className="compte-cree-footnote">
+          En cas de non-réception, invitez le locataire à vérifier ses courriers indésirables.
+        </p>
+      </div>
+    );
+  }
 
   if (inviteOpen) {
     const inputStyle = { width: "100%", boxSizing: "border-box", height: 44, border: "1px solid #dfe6e9", borderRadius: 7, background: "#fff", padding: "0 12px", color: "#334155", outline: "none" };

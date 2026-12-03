@@ -1,30 +1,75 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { login } from "../../services/authService";
+import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import logo from "../../assets/logo-akany-flm.png";
+import "../../styles/activation-compte.css";
 
 function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { loginUser } = useAuth();
   const { addToast } = useToast();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(location.state?.email || "");
   const [motDePasse, setMotDePasse] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setMessage("");
     setIsError(false);
 
     if (!email || !motDePasse) {
       setMessage("Veuillez remplir tous les champs.");
       setIsError(true);
+      addToast("Veuillez remplir tous les champs.", { appearance: "warning" });
       return;
     }
 
-    setMessage("Compte activé avec succès.");
-    addToast("Compte activé avec succès.", { appearance: "success" });
+    setSubmitting(true);
+    try {
+      const data = await login(email, motDePasse);
+      const backendRole = String(data?.role || "").toUpperCase();
+
+      if (data?.message === "Connexion réussie" || data?.role || data?.idUtilisateur) {
+        const normalizedRole = backendRole.includes("LOC")
+          ? "LOCATAIRE"
+          : backendRole.includes("ADMIN")
+            ? "ADMIN"
+            : "LOCATAIRE";
+
+        loginUser({
+          id: data?.idUtilisateur || data?.id,
+          nom: data?.nom || "",
+          prenom: data?.prenom || "",
+          email: data?.email || email,
+          role: normalizedRole,
+        });
+
+        setMessage("Compte activé avec succès.");
+        addToast("Compte activé avec succès.", { appearance: "success" });
+        navigate(normalizedRole === "ADMIN" ? "/admin" : "/locataire", { replace: true });
+        return;
+      }
+
+      const errorMessage = data?.message || "Email ou mot de passe temporaire incorrect.";
+      setMessage(errorMessage);
+      setIsError(true);
+      addToast(errorMessage, { appearance: "error" });
+    } catch (error) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Impossible de contacter le backend. Vérifiez que Spring Boot est démarré.";
+      setMessage(errorMessage);
+      setIsError(true);
+      addToast(errorMessage, { appearance: "error" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -106,7 +151,10 @@ function Register() {
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   >
-                    <span className="register-eye-dot" />
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                      <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -116,8 +164,8 @@ function Register() {
                 <div className="register-info-box__text">Vous choisirez ensuite votre mot de passe personnel.</div>
               </div>
 
-              <button className="register-submit" type="submit">
-                Activer mon compte <span aria-hidden="true">→</span>
+              <button className="register-submit" type="submit" disabled={submitting}>
+                {submitting ? "Activation en cours..." : "Activer mon compte"} <span aria-hidden="true">→</span>
               </button>
             </form>
 

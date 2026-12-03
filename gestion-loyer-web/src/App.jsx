@@ -26,6 +26,7 @@ import DeclarerPaiementLocataire from "./pages/locataire/DeclarerPaiementLocatai
 import ContratLocataire from "./pages/locataire/ContratLocataire";
 import ReclamationsLocataire from "./pages/locataire/ReclamationsLocataire";
 import NotificationsCenter from "./pages/NotificationsCenter";
+import NewPassword from "./pages/auth/NewPassword";
 
 function PrivateRoute({ children, role }) {
   const { user } = useAuth();
@@ -46,6 +47,7 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/new-password" element={<NewPassword />} />
 
               {/* Pages Locataire protégées */}
               <Route

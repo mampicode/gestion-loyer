@@ -1,18 +1,56 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
+import { forgotPassword } from "../../services/authService";
 import logo from "../../assets/logo-akany-flm.png";
+import "../../styles/mot-de-passe-oublie.css";
 
 function ForgotPassword() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setMessage("Code envoyé avec succès.");
-    addToast("Code de récupération envoyé à votre adresse e-mail.", { appearance: "success" });
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage("");
+    setIsError(false);
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setMessage("Veuillez saisir une adresse e-mail valide.");
+      setIsError(true);
+      addToast("Adresse e-mail invalide.", { appearance: "error" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await forgotPassword(email);
+      const responseMessage =
+        response?.message || "Un code de récupération a été envoyé à votre adresse e-mail.";
+
+      if (/aucun|introuvable|incorrect/i.test(responseMessage)) {
+        setMessage(responseMessage);
+        setIsError(true);
+        addToast(responseMessage, { appearance: "error" });
+        return;
+      }
+
+      setMessage(responseMessage);
+      addToast(responseMessage, { appearance: "success" });
+      navigate("/reset-password", { state: { email } });
+    } catch (error) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Impossible de contacter le backend. Vérifiez que Spring Boot est démarré.";
+      setMessage(errorMessage);
+      setIsError(true);
+      addToast(errorMessage, { appearance: "error" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -73,8 +111,8 @@ function ForgotPassword() {
                 />
               </div>
 
-              <button className="forgot-submit" type="submit">
-                Recevoir un code <span aria-hidden="true">→</span>
+              <button className="forgot-submit" type="submit" disabled={submitting}>
+                {submitting ? "Envoi en cours..." : "Recevoir un code"} <span aria-hidden="true">→</span>
               </button>
             </form>
 
@@ -84,7 +122,7 @@ function ForgotPassword() {
               ← Retour à la connexion
             </div>
 
-            {message && <div className="forgot-alert">{message}</div>}
+            {message && <div className={`forgot-alert ${isError ? "error" : "success"}`}>{message}</div>}
 
             <div className="forgot-legal">Vos données restent confidentielles et protégées.</div>
           </div>

@@ -43,12 +43,56 @@ const DEFAULT_CONTRACTS = [
 	},
 ];
 
+const ADMIN_MONTH_NAMES = [
+	"Janvier",
+	"Février",
+	"Marseille",
+	"Avril",
+	"Mai",
+	"Juin",
+	"Juillet",
+	"Auguste",
+	"Septembre",
+	"Octobre",
+	"Novembre",
+	"Décembre",
+];
+
 const formatCurrency = (value) =>
 	`${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} Ar`;
 
 const parseAmount = (raw) => {
 	const cleaned = String(raw).replace(/[^\d]/g, "");
 	return cleaned ? Number(cleaned) : 0;
+};
+
+const adminPeriodKey = (periode) => {
+	if (!periode) return "";
+	const normalized = String(periode)
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "");
+	const match = normalized.match(/([a-z]+)\s+(\d{4})/);
+	if (match) {
+		const index = [
+			"janvier",
+			"fevrier",
+			"mars",
+			"avril",
+			"mai",
+			"juin",
+			"juillet",
+			"aout",
+			"septembre",
+			"octobre",
+			"novembre",
+			"decembre",
+		].indexOf(match[1]);
+		if (index >= 0)
+			return `${match[2]}-${String(index + 1).padStart(2, "0")}`;
+	}
+	const iso = normalized.match(/(\d{4})[-/](\d{1,2})/);
+	return iso ? `${iso[1]}-${String(iso[2]).padStart(2, "0")}` : "";
 };
 
 function Paiements() {
@@ -150,6 +194,24 @@ function Paiements() {
 			return;
 		}
 
+		const selectedAvailablePeriod = availablePeriods.find((option) => option.label === form.periode);
+		if (!selectedAvailablePeriod) {
+			setMessage("Cette période est déjà payée en totalité. Sélectionnez un mois suivant.");
+			return;
+		}
+		const periodReserved = paiements
+			.filter((item) =>
+				String(item.contrat?.idContrat) === String(form.idContrat) &&
+				!["ANNULE", "ANNULÉ"].includes(String(item.statut || "").toUpperCase()) &&
+				adminPeriodKey(item.periode) === selectedAvailablePeriod.key
+			)
+			.reduce((sum, item) => sum + Number(item.montant || 0), 0);
+		const periodRemaining = Math.max(0, montantMensuel - periodReserved);
+		if (Number(form.montant) > periodRemaining) {
+			setMessage(`Le reste à payer pour cette période est de ${periodRemaining.toLocaleString("fr-FR")} Ar.`);
+			return;
+		}
+
 		try {
 			await createPaiement(payload);
 			setMessage("Paiement enregistré avec succès.");
@@ -172,6 +234,53 @@ function Paiements() {
 		});
 		setMessage("");
 	};
+
+	const availablePeriods = useMemo(() => {
+		const monthNames = ADMIN_MONTH_NAMES;
+		let start = selectedContract?.dateDebut
+			? new Date(selectedContract.dateDebut)
+			: new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+		let end = selectedContract?.dateFin
+			? new Date(selectedContract.dateFin)
+			: new Date();
+
+		if (Number.isNaN(start.getTime())) {
+			start = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+		}
+		if (Number.isNaN(end.getTime())) {
+			end = new Date();
+		}
+
+		start = new Date(start.getFullYear(), start.getMonth(), 1);
+		end = new Date(end.getFullYear(), end.getMonth(), 1);
+
+		const periods = [];
+		const cursor = new Date(start);
+		while (cursor <= end) {
+			const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+			periods.push({
+				key,
+				label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}`,
+			});
+			cursor.setMonth(cursor.getMonth() + 1);
+		}
+
+		if (!periods.length) {
+			const now = new Date();
+			periods.push({
+				key: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+				label: `${monthNames[now.getMonth()]} ${now.getFullYear()}`,
+			});
+		}
+		return periods;
+	}, [selectedContract]);
+
+	useEffect(() => {
+		if (!availablePeriods.length) return;
+		if (!availablePeriods.some((option) => option.label === form.periode)) {
+			setForm((previous) => ({ ...previous, periode: availablePeriods[0].label }));
+		}
+	}, [availablePeriods, form.periode]);
 
 	return (
 		<div className="payment-creation-page">
@@ -231,9 +340,9 @@ function Paiements() {
 								onChange={handleFieldChange}
 								className="payment-input"
 							>
-								<option value="Novembre 2026">Novembre 2026</option>
-								<option value="Décembre 2026">Décembre 2026</option>
-								<option value="Janvier 2027">Janvier 2027</option>
+								{availablePeriods.map((option) => (
+										<option key={option.key}>{option.label}</option>
+									))}
 							</select>
 						</div>
 
@@ -367,6 +476,7 @@ function Paiements() {
 }
 
 function PaiementInterface() {
+	const { addToast } = useToast();
 	const [createOpen, setCreateOpen] = useState(false);
 	const [paiements, setPaiements] = useState([]);
 	const [contrats, setContrats] = useState([]);
@@ -472,6 +582,36 @@ function PaiementInterface() {
 		(contrat) => String(contrat.idContrat) === String(form.idContrat)
 	);
 	const montantMensuel = Number(selectedContrat?.montantLoyer || selectedContrat?.loyer || 0);
+	const availablePeriods = useMemo(() => {
+		const now = new Date();
+		const periods = [];
+		const start = selectedContrat?.dateDebut
+			? new Date(selectedContrat.dateDebut)
+			: new Date(now.getFullYear(), now.getMonth(), 1);
+		const end = selectedContrat?.dateFin
+			? new Date(selectedContrat.dateFin)
+			: now;
+		const cursor = Number.isNaN(start.getTime())
+			? new Date(now.getFullYear(), now.getMonth(), 1)
+			: new Date(start.getFullYear(), start.getMonth(), 1);
+		const last = Number.isNaN(end.getTime())
+			? new Date(now.getFullYear(), now.getMonth(), 1)
+			: new Date(end.getFullYear(), end.getMonth(), 1);
+		while (cursor <= last) {
+			periods.push({
+				key: `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`,
+				label: `${ADMIN_MONTH_NAMES[cursor.getMonth()]} ${cursor.getFullYear()}`,
+			});
+			cursor.setMonth(cursor.getMonth() + 1);
+		}
+		if (!periods.length) {
+			periods.push({
+				key: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+				label: `${ADMIN_MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`,
+			});
+		}
+		return periods;
+	}, [selectedContrat]);
 	const registered = paiements
 		.filter(
 			(item) =>
@@ -609,9 +749,9 @@ function PaiementInterface() {
 									}
 									className="payment-input"
 								>
-									<option>Novembre 2026</option>
-									<option>Décembre 2026</option>
-									<option>Janvier 2027</option>
+									{availablePeriods.map((option) => (
+										<option key={option.key}>{option.label}</option>
+									))}
 								</select>
 							</div>
 							<div className="payment-field">

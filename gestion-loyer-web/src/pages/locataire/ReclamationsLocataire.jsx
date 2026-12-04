@@ -5,6 +5,7 @@ import { useToast } from "../../context/ToastContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getReclamationsLocataire, createReclamation } from "../../services/reclamationService";
 import { uploadDocument } from "../../services/locataireService";
+import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import "./ReclamationsLocataire.css";
 
 const dateText = (value) => {
@@ -27,22 +28,18 @@ function ReclamationsLocataire() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ typeReclamation: "Plomberie", titre: "", description: "" });
+  const { contratSelectionne: contrat } = useSelectedContrat();
 
   const load = async () => {
     const idLocataire = user?.id || user?.idUtilisateur;
-    const [reclamationData, contratData] = await Promise.all([
-      idLocataire ? getReclamationsLocataire(idLocataire).catch(() => []) : Promise.resolve([]),
-      idLocataire ? getContratsLocataire(idLocataire).catch(() => []) : Promise.resolve([]),
-    ]);
+    const reclamationData = idLocataire
+      ? await getReclamationsLocataire(idLocataire).catch(() => [])
+      : [];
     setReclamations(Array.isArray(reclamationData) ? reclamationData : []);
-    setContrats(Array.isArray(contratData) ? contratData : []);
   };
 
   useEffect(() => { load(); }, [user]);
 
-  const contrat = useMemo(() =>
-    contrats.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || contrats[0] || null,
-  [contrats]);
   const lot = contrat?.lot || {};
   const foyer = lot.foyer || {};
   const logement = `${foyer.nom || "Les Acacias"} • ${lot.numero ? `${lot.typeLot || "Appartement"} ${lot.numero}` : "Appartement A-204"}`;

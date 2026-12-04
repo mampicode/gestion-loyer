@@ -5,9 +5,23 @@ import { useToast } from "../../context/ToastContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getPaiementsContrat, getImpayesEnCours, createPaiement } from "../../services/paiementService";
 import { uploadDocument } from "../../services/locataireService";
+import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import "./DeclarerPaiementLocataire.css";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
+const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+const periodKey = (periode) => {
+  if (!periode) return "";
+  const normalized = String(periode).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const match = normalized.match(/([a-z]+)\s+(\d{4})/);
+  if (match) {
+    const index = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"].indexOf(match[1]);
+    if (index >= 0) return `${match[2]}-${String(index + 1).padStart(2, "0")}`;
+  }
+  const iso = normalized.match(/(\d{4})[-/](\d{1,2})/);
+  return iso ? `${iso[1]}-${iso[2].padStart(2, "0")}` : "";
+};
 
 function DeclarerPaiementLocataire() {
   const { user } = useAuth();
@@ -28,14 +42,11 @@ function DeclarerPaiementLocataire() {
     reference: "MM-261113-092",
   });
 
+  const { contratSelectionne, loading: contratsLoading } = useSelectedContrat();
+
   useEffect(() => {
     const load = async () => {
-      const idLocataire = user?.id || user?.idUtilisateur;
-      const contratData = idLocataire ? await getContratsLocataire(idLocataire).catch(() => []) : [];
-      const list = Array.isArray(contratData) ? contratData : [];
-      setContrats(list);
-      const contratActif = list.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || list[0];
-      const idContrat = contratActif?.idContrat;
+      const idContrat = contratSelectionne?.idContrat;
       const [paiementData, impayeData] = await Promise.all([
         idContrat ? getPaiementsContrat(idContrat).catch(() => []) : Promise.resolve([]),
         getImpayesEnCours().catch(() => []),
@@ -43,16 +54,56 @@ function DeclarerPaiementLocataire() {
       setPaiements(Array.isArray(paiementData) ? paiementData : []);
       setImpayes(Array.isArray(impayeData) ? impayeData : []);
     };
-    load();
-  }, [user]);
+    if (!contratsLoading) load();
+  }, [contratSelectionne, contratsLoading]);
 
-  const contrat = useMemo(() => contrats.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || contrats[0] || null, [contrats]);
+  const contrat = contratSelectionne;
   const lot = contrat?.lot || {};
   const foyer = lot.foyer || {};
   const montantLoyer = Number(contrat?.montantLoyer || lot.loyerBase || 0);
   const registered = paiements.filter((item) => String(item.statut || "VALIDE").toUpperCase() === "VALIDE").reduce((sum, item) => sum + Number(item.montant || 0), 0);
   const impaye = impayes.find((item) => String(item.contrat?.idContrat) === String(contrat?.idContrat));
   const solde = impaye?.montantDu != null ? Number(impaye.montantDu) : Math.max(0, montantLoyer - registered);
+
+  const periodOptions = useMemo(() => {
+    if (!contrat) return [];
+
+    const start = contrat.dateDebut ? new Date(contrat.dateDebut) : new Date();
+    const end = contrat.dateFin ? new Date(contrat.dateFin) : new Date();
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+
+    const options = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const last = new Date(Math.max(end.getTime(), new Date().getTime()));
+
+    while (cursor <= last) {
+      const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+      const reserved = paiements
+        .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === key)
+        .reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
+
+      if (reserved < montantLoyer - 0.009) {
+        options.push({ key, label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}` });
+      }
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+
+    return options;
+  }, [contrat, paiements, montantLoyer]);
+
+  useEffect(() => {
+    if (!periodOptions.length) return;
+    const currentStillAvailable = periodOptions.find((option) => option.label === form.periode);
+    if (!currentStillAvailable) {
+      setForm((previous) => ({
+        ...previous,
+        periode: periodOptions[0].label,
+        montant: String(Math.max(0, montantLoyer - paiements
+          .filter((payment) => periodKey(payment.periode) === periodOptions[0].key)
+          .reduce((sum, payment) => sum + Number(payment.montant || 0), 0))),
+      }));
+    }
+  }, [periodOptions]);
 
   const handleFile = (event) => {
     const file = event.target.files?.[0] || null;
@@ -84,10 +135,25 @@ function DeclarerPaiementLocataire() {
       setMessage("Le montant reçu doit être supérieur à zéro.");
       return;
     }
+    const selectedPeriod = periodOptions.find((option) => option.label === form.periode);
+    const selectedReserved = selectedPeriod
+      ? paiements
+          .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === selectedPeriod.key)
+          .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+      : 0;
+    const selectedRemaining = Math.max(0, montantLoyer - selectedReserved);
+    if (!selectedPeriod || selectedRemaining <= 0) {
+      setMessage("Cette période est déjà payée en totalité. Choisissez un mois suivant.");
+      return;
+    }
+    if (Number(form.montant) > selectedRemaining) {
+      setMessage(`Le reste à payer pour cette période est de ${money(selectedRemaining)}.`);
+      return;
+    }
     setSubmitting(true);
     setMessage("");
     try {
-      await createPaiement(contrat.idContrat, {
+      const paymentResponse = await createPaiement(contrat.idContrat, {
         montant: Number(form.montant),
         datePaiement: form.datePaiement,
         modePaiement: form.modePaiement,
@@ -100,8 +166,20 @@ function DeclarerPaiementLocataire() {
         await uploadDocument(idLocataire, "JUSTIFICATIF_PAIEMENT", justificatif);
       }
       toast.success("Déclaration de paiement envoyée avec succès.");
-      toast("Votre déclaration a été envoyée", "Elle attend la validation du gestionnaire.");
-      navigate("/locataire/paiements", { replace: true, state: { declarationSuccess: true } });
+      navigate("/locataire/paiements", {
+        replace: true,
+        state: {
+          declarationPending: true,
+          payment: paymentResponse || {
+            montant: Number(form.montant),
+            datePaiement: form.datePaiement,
+            modePaiement: form.modePaiement,
+            periode: form.periode,
+            reference: form.reference,
+            statut: "EN_ATTENTE",
+          },
+        },
+      });
     } catch (error) {
       const message = error?.response?.data?.message || "La déclaration n’a pas pu être enregistrée.";
       setMessage(message);
@@ -111,7 +189,13 @@ function DeclarerPaiementLocataire() {
     }
   };
 
-  const remaining = Math.max(0, solde - Number(form.montant || 0));
+  const selectedPeriod = periodOptions.find((option) => option.label === form.periode);
+  const selectedReserved = selectedPeriod
+    ? paiements
+        .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpper()) && periodKey(payment.periode) === selectedPeriod.key)
+        .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+    : 0;
+  const selectedRemaining = Math.max(0, montantLoyer - selectedReserved);
 
   return (
     <div className="locataire-declaration-page">
@@ -123,8 +207,14 @@ function DeclarerPaiementLocataire() {
         <section className="locataire-declaration-form-card">
           <h2>Informations du règlement</h2>
           <div className="locataire-declaration-grid">
-            <label>Période concernée <span>*</span><select value={form.periode} onChange={(event) => setForm((previous) => ({ ...previous, periode: event.target.value }))}><option>Novembre 2026</option><option>Décembre 2026</option><option>Janvier 2027</option></select></label>
-            <label>Montant payé (Ar) <span>*</span><input type="number" min="1" value={form.montant} onChange={(event) => setForm((previous) => ({ ...previous, montant: event.target.value }))} required /></label>
+            <label>Période concernée <span>*</span><select value={form.periode} onChange={(event) => {
+              const option = periodOptions.find((item) => item.label === event.target.value);
+              const reserved = option ? paiements
+                .filter((payment) => periodKey(payment.periode) === option.key)
+                .reduce((sum, payment) => sum + Number(payment.montant || 0), 0) : 0;
+              setForm((previous) => ({ ...previous, periode: event.target.value, montant: String(Math.max(0, montantLoyer - reserved)) }));
+            }}>{periodOptions.map((option) => <option key={option.key}>{option.label}</option>)}</select></label>
+            <label>Montant payé (Ar) <span>*</span><input type="number" min="1" max={selectedRemaining || undefined} value={form.montant} onChange={(event) => setForm((previous) => ({ ...previous, montant: event.target.value }))} required />{selectedRemaining > 0 && <small>Reste disponible : {money(selectedRemaining)}</small>}</label>
             <label>Date du paiement <span>*</span><input type="date" value={form.datePaiement} onChange={(event) => setForm((previous) => ({ ...previous, datePaiement: event.target.value }))} required /></label>
             <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY">Mobile Money</option><option value="VIREMENT">Virement</option><option value="ESPECES">Espèces</option><option value="CHEQUE">Chèque</option></select></label>
             <label className="locataire-declaration-full">Référence du paiement <span>*</span><input value={form.reference} onChange={(event) => setForm((previous) => ({ ...previous, reference: event.target.value }))} required /></label>

@@ -4,6 +4,7 @@ import { registerLocataire, forgotPassword } from "../../services/authService";
 import { getLocataires, getUtilisateurs } from "../../services/locataireService";
 import { useToast } from "../../context/ToastContext";
 import "../../styles/compte-cree.css";
+import "../../styles/tenant-registration.css";
 
 const initialForm = {
   prenom: "",
@@ -252,141 +253,90 @@ function LocatairesPage() {
   }
 
   if (inviteOpen) {
-    const inputStyle = { width: "100%", boxSizing: "border-box", height: 44, border: "1px solid #dfe6e9", borderRadius: 7, background: "#fff", padding: "0 12px", color: "#334155", outline: "none" };
-
     return (
-      <div className="tenant-registration-page" style={{ width: "100%", maxWidth: 1180 }}>
+      <div className="tenant-registration-page">
         <div className="tenant-registration-header-row">
           <div className="tenant-registration-breadcrumb">
             <span>Gestion locative</span>
             <span className="tenant-registration-separator">/</span>
-            <span className="tenant-registration-current">
-              Inscription locataire
-            </span>
+            <span className="tenant-registration-current">Inscription locataire</span>
           </div>
         </div>
-        <div className="tenant-registration-title-block" style={{ margin: "18px 0 22px" }}>
-          <h1 style={{ margin: 0, color: "#25374a", fontSize: 28 }}>Inscrire un locataire</h1>
+
+        <div className="tenant-registration-back-row">
+          <button
+            type="button"
+            className="tenant-registration-back"
+            onClick={() => setInviteOpen(false)}
+          >
+            ‹ Retour aux utilisateurs
+          </button>
+        </div>
+
+        <div className="tenant-registration-title-block">
+          <h1>Inscrire un locataire</h1>
           <p>Créez son dossier et envoyez-lui un accès temporaire par e-mail.</p>
         </div>
-        <div className="tenant-registration-layout" style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(260px, 0.75fr)", gap: 28, alignItems: "start" }}>
-          <div className="tenant-registration-form-card" style={{ background: "#fff", border: "1px solid #dfe7ea", borderRadius: 10, padding: 22 }}>
-            <div className="tenant-registration-card-title">
-              01 Informations du locataire
-            </div>
-            <form
-              onSubmit={handleInvite}
-              className="tenant-registration-form"
-            >
-              <div className="tenant-registration-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+
+        <div className="tenant-registration-layout">
+          <div className="tenant-registration-main">
+            <form onSubmit={handleInvite} className="tenant-registration-form-card">
+              <div className="tenant-registration-card-title">
+                01 Informations du locataire
+              </div>
+
+              <div className="tenant-registration-grid">
                 <div className="tenant-form-field">
-                  <label htmlFor="prenom">
-                    Prénom <span>*</span>
-                  </label>
+                  <label htmlFor="prenom">Prénom <span>*</span></label>
                   <input
                     id="prenom"
                     name="prenom"
                     value={form.prenom}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        prenom: event.target.value,
-                      }))
-                    }
+                    onChange={(event) => setForm((previous) => ({ ...previous, prenom: event.target.value }))}
                     placeholder="Nadia"
                     required
-                    style={inputStyle}
                   />
                 </div>
+
                 <div className="tenant-form-field">
-                  <label htmlFor="nom">
-                    Nom <span>*</span>
-                  </label>
+                  <label htmlFor="nom">Nom <span>*</span></label>
                   <input
                     id="nom"
                     name="nom"
                     value={form.nom}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        nom: event.target.value,
-                      }))
-                    }
+                    onChange={(event) => setForm((previous) => ({ ...previous, nom: event.target.value }))}
                     placeholder="Coulibaly"
                     required
-                    style={inputStyle}
                   />
                 </div>
+
                 <div className="tenant-form-field tenant-form-field-full">
-                  <label htmlFor="email">
-                    Adresse e-mail <span>*</span>
-                  </label>
+                  <label htmlFor="email">Adresse e-mail <span>*</span></label>
                   <input
                     id="email"
                     name="email"
                     type="email"
                     value={form.email}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        email: event.target.value,
-                      }))
-                    }
+                    onChange={(event) => setForm((previous) => ({ ...previous, email: event.target.value }))}
                     placeholder="nadia.coulibaly@email.com"
                     required
-                    style={inputStyle}
                   />
                 </div>
+
                 <div className="tenant-form-field tenant-form-field-full">
-                  <label htmlFor="telephone">Téléphone</label>
+                  <label htmlFor="telephone">Téléphone (facultatif)</label>
                   <input
                     id="telephone"
                     name="telephone"
                     value={form.telephone}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        telephone: event.target.value,
-                      }))
-                    }
-                    placeholder="+261 34 00 000 00"
-                    style={inputStyle}
-                  />
-                </div>
-                <div className="tenant-form-field tenant-form-field-full">
-                  <label htmlFor="adresse">Adresse</label>
-                  <input
-                    id="adresse"
-                    name="adresse"
-                    value={form.adresse}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        adresse: event.target.value,
-                      }))
-                    }
-                    placeholder="Rue du Lac, Antananarivo"
-                    style={inputStyle}
-                  />
-                </div>
-                <div className="tenant-form-field tenant-form-field-full">
-                  <label htmlFor="pieceIdentite">Pièce d’identité</label>
-                  <input
-                    id="pieceIdentite"
-                    name="pieceIdentite"
-                    value={form.pieceIdentite}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        pieceIdentite: event.target.value,
-                      }))
-                    }
-                    placeholder="CNI 12345678"
-                    style={inputStyle}
+                    onChange={(event) => setForm((previous) => ({ ...previous, telephone: event.target.value }))}
+                    placeholder="+225 07 00 00 00 00"
                   />
                 </div>
               </div>
+
               {message && <div className="tenant-registration-alert">{message}</div>}
+
               <div className="tenant-registration-actionrow">
                 <div className="tenant-registration-required-note">
                   <span>*</span> Champs obligatoires
@@ -404,19 +354,29 @@ function LocatairesPage() {
                     className="tenant-btn-primary"
                     disabled={submitting}
                   >
-                    {submitting
-                      ? "Envoi..."
-                      : "Inscrire et envoyer l’accès"}{" "}
-                    <span>→</span>
+                    {submitting ? "Envoi..." : "Inscrire et envoyer l’accès"}
+                    {!submitting && <span>→</span>}
                   </button>
                 </div>
               </div>
             </form>
+
+            <section className="tenant-registration-access-card">
+              <div>
+                <h2>02 Création de l’accès</h2>
+                <div className="tenant-registration-access-role">
+                  Rôle attribué : <strong>Locataire</strong>
+                </div>
+              </div>
+              <p>
+                Un mot de passe temporaire sera généré et envoyé par e-mail.<br />
+                Le locataire devra le remplacer lors de sa première connexion.
+              </p>
+            </section>
           </div>
+
           <aside className="tenant-registration-side-card">
-            <div className="tenant-registration-card-title">
-              Un accès, en trois étapes
-            </div>
+            <div className="tenant-registration-card-title">Un accès, en trois étapes</div>
             <ol className="tenant-registration-steps">
               <li>
                 <span>1</span>
@@ -442,13 +402,6 @@ function LocatairesPage() {
             </ol>
           </aside>
         </div>
-        <button
-          type="button"
-          onClick={() => setInviteOpen(false)}
-          style={{ border: 0, background: "transparent", color: "#64748b", cursor: "pointer", padding: "8px 0", marginBottom: 4 }}
-        >
-          ← Retour aux utilisateurs
-        </button>
       </div>
     );
   }

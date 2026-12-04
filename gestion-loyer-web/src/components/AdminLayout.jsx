@@ -7,6 +7,7 @@ import logo from "../assets/logo-akany-flm.png";
 import ConfirmationDialog from "./ConfirmationDialog";
 import { getNotifications } from "../services/notificationService";
 import NotificationPopover from "./NotificationPopover";
+import ChatbotWidget from "./ChatbotWidget";
 
 function AdminLayout() {
   const { user, logoutUser } = useAuth();
@@ -37,7 +38,7 @@ function AdminLayout() {
     "/admin/paiements": "Paiements",
     "/admin/impayes": "Impayés",
     "/admin/reclamations": "Réclamations",
-    "/admin/parametres": "Locataires",
+    "/admin/parametres": "Inscription locataire",
     "/admin/rapports": "Rapports",
     "/admin/lots": "Lots",
     "/admin/notifications": "Notifications",
@@ -54,7 +55,7 @@ function AdminLayout() {
     { to: "/admin/paiements", label: "Paiements" },
     { to: "/admin/impayes", label: "Impayés" },
     { to: "/admin/reclamations", label: "Réclamations" },
-    { to: "/admin/parametres", label: "Locataires" },
+    { to: "/admin/parametres", label: "Inscription locataire" },
     { to: "/admin/rapports", label: "Rapports" },
     { to: "/admin/lots", label: "Lots" },
   ];
@@ -173,6 +174,8 @@ function AdminLayout() {
           cancelText="Annuler"
         />
       )}
+
+      <ChatbotWidget />
     </div>
   );
 }

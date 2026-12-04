@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { getContratsLocataire } from "../../services/contratService";
 import { getPaiementsContrat, getImpayesEnCours, createPaiement } from "../../services/paiementService";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
+import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import "./PaiementsLocataire.css";
+import PaymentReceiptModal from "../../components/PaymentReceiptModal";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
 
@@ -18,8 +20,10 @@ const dateText = (value) => {
 
 function PaiementsLocataire() {
   const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { contratSelectionne, loading: contratsLoading } = useSelectedContrat();
   const [contrats, setContrats] = useState([]);
   const [paiements, setPaiements] = useState([]);
   const [impayes, setImpayes] = useState([]);
@@ -28,17 +32,13 @@ function PaiementsLocataire() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ periode: "Novembre 2026", montant: "", datePaiement: new Date().toISOString().slice(0, 10), modePaiement: "MOBILE_MONEY", reference: "" });
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [currentPayment, setCurrentPayment] = useState(null);
+  const [pendingPayment, setPendingPayment] = useState(location.state?.declarationPending ? location.state.payment : null);
   const pageSize = 6;
 
   const load = async () => {
-    const idLocataire = user?.id || user?.idUtilisateur;
-    const contratData = idLocataire ? await getContratsLocataire(idLocataire).catch(() => []) : [];
-    const list = Array.isArray(contratData) ? contratData : [];
-    setContrats(list);
-
-    const contratActif = list.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || list[0];
-    const idContrat = contratActif?.idContrat;
-
+    const idContrat = contratSelectionne?.idContrat;
     const [paiementData, impayeData] = await Promise.all([
       idContrat ? getPaiementsContrat(idContrat).catch(() => []) : Promise.resolve([]),
       getImpayesEnCours().catch(() => []),
@@ -47,9 +47,11 @@ function PaiementsLocataire() {
     setImpayes(Array.isArray(impayeData) ? impayeData : []);
   };
 
-  useEffect(() => { load(); }, [user]);
+  useEffect(() => {
+    if (!contratsLoading) load();
+  }, [contratSelectionne, contratsLoading]);
 
-  const contrat = useMemo(() => contrats.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || contrats[0] || null, [contrats]);
+  const contrat = contratSelectionne;
   const lot = contrat?.lot || {};
   const montantLoyer = Number(contrat?.montantLoyer || lot.loyerBase || 0);
   const validPayments = paiements.filter((item) => String(item.statut || "VALIDE").toUpperCase() === "VALIDE");
@@ -107,11 +109,41 @@ function PaiementsLocataire() {
 
   const modeLabel = (mode) => ({ MOBILE_MONEY: "Mobile Money", VIREMENT: "Virement", ESPECES: "Espèces", CHEQUE: "Chèque" }[mode] || mode || "Virement");
 
+  useEffect(() => {
+    if (!pendingPayment) return;
+
+    const reference = pendingPayment.reference;
+    const validated = paiements.find((payment) =>
+      String(payment.statut || "").toUpperCase() === "VALIDE" &&
+      (reference ? String(payment.reference || "") === String(reference) :
+        Number(payment.montant) === Number(pendingPayment.montant))
+    );
+
+    if (validated) {
+      setCurrentPayment(validated);
+      setReceiptModalOpen(true);
+      setPendingPayment(null);
+    }
+  }, [paiements, pendingPayment]);
+
+  useEffect(() => {
+    if (!pendingPayment || contratsLoading) return;
+    const interval = window.setInterval(load, 8000);
+    return () => window.clearInterval(interval);
+  }, [pendingPayment, contratsLoading, contratSelectionne]);
+
   return (
     <div className="locataire-paiements-page">
       <div className="locataire-paiements-heading"><div><h1>Mes paiements</h1><p>Consultez vos règlements et le solde de votre loyer.</p></div><button type="button" className="locataire-declare-button" onClick={openDeclaration}>+ Déclarer un paiement</button></div>
 
       {message && <div className="locataire-paiements-message" role="status">{message}</div>}
+      {pendingPayment && (
+        <div className="locataire-paiements-pending" role="status">
+          <span>Demande envoyée</span>
+          <strong>Votre paiement attend une confirmation du gestionnaire.</strong>
+          <small>Vous serez notifié dès que l’encaissement sera validé.</small>
+        </div>
+      )}
 
       <div className="locataire-paiements-metrics">
         <div><span>Total réglé en 2026</span><strong>{money(totalPaid)}</strong><small>{validPayments.length} paiements validés</small></div>
@@ -134,6 +166,14 @@ function PaiementsLocataire() {
       </section>
 
       <div className="locataire-paiements-footer"><span>{filtered.length} paiements affichés - {paiements.length} au total</span><div className="locataire-paiements-pagination"><button type="button" disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button>{Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => <button type="button" key={number} className={number === page ? "active" : ""} onClick={() => setPage(number)}>{number}</button>)}<button type="button" disabled={page === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>›</button></div></div>
+
+      {receiptModalOpen && (
+        <PaymentReceiptModal
+          open={receiptModalOpen}
+          payment={currentPayment}
+          onClose={() => setReceiptModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

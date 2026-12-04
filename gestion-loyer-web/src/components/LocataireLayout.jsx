@@ -6,8 +6,12 @@ import logo from "../assets/logo-akany-flm.png";
 import ConfirmationDialog from "./ConfirmationDialog";
 import { getNotifications } from "../services/notificationService";
 import NotificationPopover from "./NotificationPopover";
+import { getContratsLocataire } from "../services/contratService";
+import { ContratLocataireProvider, useSelectedContrat } from "../context/ContratLocataireContext";
+import "../styles/selection-contrat.css";
+import ChatbotWidget from "./ChatbotWidget";
 
-function LocataireLayout() {
+function LocataireLayoutContent() {
   const { user, logoutUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -15,6 +19,9 @@ function LocataireLayout() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [selectorOpen, setSelectorOpen] = useState(false);
+
+  const { contrats, contratSelectionne, choisirContrat, loading: contratsLoading } = useSelectedContrat();
 
   const navItems = [
     { to: "/locataire", label: "Mon espace", icon: "▣" },
@@ -34,8 +41,20 @@ function LocataireLayout() {
     getNotifications(id).then((data) => setNotifications(Array.isArray(data) ? data : [])).catch(() => setNotifications([]));
   }, [user]);
 
+  useEffect(() => {
+    if (!contratsLoading && contrats.length > 1 && !localStorage.getItem("selectedContratId")) {
+      setSelectorOpen(true);
+    }
+  }, [contratsLoading, contrats.length]);
+
   const unreadCount = notifications.filter((item) => item.lu !== "O").length;
   const recentNotifications = notifications.slice().sort((a, b) => new Date(b.dateEnvoi || 0) - new Date(a.dateEnvoi || 0)).slice(0, 3);
+
+  const lotSelectionne = contratSelectionne?.lot || {};
+  const foyerSelectionne = lotSelectionne.foyer || {};
+  const contratLabel = contratSelectionne
+    ? `${foyerSelectionne.nom || "Logement"} • ${lotSelectionne.numero || `Contrat ${contratSelectionne.idContrat}`}`
+    : "Choisir un contrat";
 
   return (
     <div className="locataire-app app-layout">
@@ -76,13 +95,63 @@ function LocataireLayout() {
                 />
               )}
             </div>
+            {contrats.length > 1 && (
+              <button type="button" className="locataire-contrat-switcher" onClick={() => setSelectorOpen(true)} title="Changer de contrat">
+                <span>Contrat</span><strong>{contratLabel}</strong><i>⌄</i>
+              </button>
+            )}
             <div className="user-chip"><div className="user-avatar">{initials}</div><div className="user-meta"><span className="user-name">{firstName} {lastName}</span><small>Locataire • A-204</small></div></div>
           </div>
         </header>
-        <div className="page-content"><Outlet /></div>
+        <div className="page-content">
+          <Outlet />
+        </div>
       </main>
       <ConfirmationDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onConfirm={() => { logoutUser(); navigate("/login"); }} title="Déconnexion" message="Êtes-vous sûr de vouloir vous déconnecter ?" />
+      {selectorOpen && contrats.length > 1 && (
+        <div className="locataire-contrat-modal-backdrop" role="presentation">
+          <section className="locataire-contrat-modal" role="dialog" aria-modal="true" aria-labelledby="contrat-modal-title">
+            <p>ESPACE LOCATAIRE</p>
+            <h2 id="contrat-modal-title">Quel logement souhaitez-vous utiliser ?</h2>
+            <span>Votre sélection sera appliquée à tous les espaces locataires.</span>
+            <div className="locataire-contrat-options">
+              {contrats.map((contrat) => {
+                const lot = contrat.lot || {};
+                const foyer = lot.foyer || {};
+                const selected = contratSelectionne?.idContrat === contrat.idContrat;
+                return (
+                  <button
+                    type="button"
+                    key={contrat.idContrat}
+                    className={selected ? "selected" : ""}
+                    onClick={() => choisirContrat(contrat)}
+                  >
+                    <div>
+                      <strong>{foyer.nom || "Logement"}</strong>
+                      <span>{lot.typeLot || "Appartement"} {lot.numero || ""}</span>
+                    </div>
+                    <small>{String(contrat.statut || "").toUpperCase() === "EN_COURS" ? "Contrat actif" : "Contrat"} • CTR-{String(contrat.idContrat || "").padStart(6, "0")}</small>
+                    {selected && <b>✓</b>}
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="locataire-contrat-confirm" onClick={() => setSelectorOpen(false)}>
+              Utiliser ce contrat <span>→</span>
+            </button>
+          </section>
+        </div>
+      )}
+      <ChatbotWidget />
     </div>
+  );
+}
+
+function LocataireLayout() {
+  return (
+    <ContratLocataireProvider>
+      <LocataireLayoutContent />
+    </ContratLocataireProvider>
   );
 }
 

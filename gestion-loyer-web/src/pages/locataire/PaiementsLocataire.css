@@ -39,5 +39,9 @@
 .locataire-declare-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 .locataire-declare-actions button { height: 40px; border: 1px solid #dce4e8; border-radius: 7px; background: #fff; color: #526779; padding: 0 14px; cursor: pointer; }
 .locataire-declare-actions button[type="submit"] { border-color: #188f91; background: #188f91; color: #fff; }
+.locataire-paiements-pending { display: grid; gap: 4px; margin: 0 0 14px; border: 1px solid #ead59f; border-radius: 9px; background: #fffaf0; padding: 12px 14px; }
+.locataire-paiements-pending span { color: #9a6822; font-size: 11px; font-weight: 800; }
+.locataire-paiements-pending strong { color: #405565; font-size: 12px; }
+.locataire-paiements-pending small { color: #718096; font-size: 10px; }
 @media(max-width:900px){.locataire-paiements-metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.locataire-paiements-heading{align-items:flex-start}.locataire-paiements-metrics{grid-template-columns:1fr}.locataire-paiements-table th:nth-child(4),.locataire-paiements-table td:nth-child(4),.locataire-paiements-table th:nth-child(5),.locataire-paiements-table td:nth-child(5){display:none}.locataire-declare-form{grid-template-columns:1fr}.locataire-declare-form label:nth-child(5){grid-column:auto}}

@@ -26,8 +26,34 @@ public class PaiementService {
         ContratLocation contrat = contratRepository.findById(idContrat)
                 .orElseThrow(() -> new RuntimeException("Contrat introuvable"));
 
+        if (paiement.getMontant() == null || paiement.getMontant() <= 0) {
+            throw new RuntimeException("Le montant du paiement doit être supérieur à zéro");
+        }
+
+        String periodeKey = periodeKey(paiement);
+        if (periodeKey == null) {
+            throw new RuntimeException("La période du paiement est obligatoire");
+        }
+
+        double alreadyReserved = paiementRepository.findByContratIdContrat(idContrat).stream()
+                .filter(p -> !"ANNULE".equalsIgnoreCase(p.getStatut()))
+                .filter(p -> periodeKey(p) != null && periodeKey(p).equals(periodeKey))
+                .mapToDouble(Paiement::getMontant)
+                .sum();
+
+        double montantMensuel = contrat.getMontantLoyer() == null ? 0 : contrat.getMontantLoyer();
+        double reste = montantMensuel - alreadyReserved;
+
+        if (reste <= 0.009) {
+            throw new RuntimeException("Le loyer de cette période est déjà payé en totalité");
+        }
+
+        if (paiement.getMontant() > reste + 0.009) {
+            throw new RuntimeException("Le montant dépasse le reste à payer pour cette période (" + formatMontant(reste) + " Ar)");
+        }
+
         paiement.setContrat(contrat);
-        paiement.setStatut("VALIDE");
+        paiement.setStatut(normaliserStatut(paiement.getStatut()));
         paiement.setDateCreation(new Date());
 
         // Génération simple de quittance
@@ -69,5 +95,51 @@ public class PaiementService {
         Paiement paiement = trouverParId(id);
         paiement.setStatut("ANNULE");
         return paiementRepository.save(paiement);
+    }
+
+    private String periodeKey(Paiement paiement) {
+        if (paiement == null) return null;
+
+        String periode = paiement.getPeriode();
+        if (periode != null) {
+            String normalized = java.text.Normalizer.normalize(periode.trim().toLowerCase(java.util.Locale.FRENCH), java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "")
+                    .replaceAll("\\s+", " ");
+
+            java.util.regex.Matcher monthYear = java.util.regex.Pattern
+                    .compile("(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\\s+(\\d{4})")
+                    .matcher(normalized);
+            if (monthYear.find()) {
+                java.util.Map<String, Integer> months = new java.util.HashMap<>();
+                months.put("janvier", 1); months.put("fevrier", 2); months.put("mars", 3);
+                months.put("avril", 4); months.put("mai", 5); months.put("juin", 6);
+                months.put("juillet", 7); months.put("aout", 8); months.put("septembre", 9);
+                months.put("octobre", 10); months.put("novembre", 11); months.put("decembre", 12);
+                return monthYear.group(2) + "-" + String.format(java.util.Locale.ROOT, "%02d", months.get(monthYear.group(1)));
+            }
+
+            java.util.regex.Matcher iso = java.util.regex.Pattern.compile("(\\d{4})[-/]([0-9]{1,2})").matcher(normalized);
+            if (iso.find()) {
+                return iso.group(1) + "-" + String.format(java.util.Locale.ROOT, "%02d", Integer.parseInt(iso.group(2)));
+            }
+        }
+
+        if (paiement.getDatePaiement() != null) {
+            java.util.Calendar calendar = java.util.Calendar.getInstance();
+            calendar.setTime(paiement.getDatePaiement());
+            return calendar.get(java.util.Calendar.YEAR) + "-" + String.format(java.util.Locale.ROOT, "%02d", calendar.get(java.util.Calendar.MONTH) + 1);
+        }
+
+        return null;
+    }
+
+    private String normaliserStatut(String statut) {
+        if (statut == null || statut.trim().isEmpty()) return "VALIDE";
+        String value = statut.trim().toUpperCase(java.util.Locale.FRENCH);
+        return "EN_ATTENTE".equals(value) ? "EN_ATTENTE" : "VALIDE";
+    }
+
+    private String formatMontant(double montant) {
+        return java.text.NumberFormat.getNumberInstance(java.util.Locale.FRANCE).format(Math.round(montant * 100.0) / 100.0);
     }
 }

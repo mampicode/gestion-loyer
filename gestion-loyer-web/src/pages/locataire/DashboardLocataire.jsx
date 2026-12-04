@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./DashboardLocataire.css";
 import { useAuth } from "../../context/AuthContext";
-import { getContratsLocataire } from "../../services/contratService";
 import { getPaiementsContrat, getImpayesEnCours } from "../../services/paiementService";
 import { getReclamationsLocataire } from "../../services/reclamationService";
+import { useSelectedContrat } from "../../context/ContratLocataireContext";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
 const dateText = (value) => {
@@ -16,7 +16,8 @@ const dateText = (value) => {
 function DashboardLocataire() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [contrats, setContrats] = useState([]);
+  const { contrats, contratSelectionne, loading: contratsLoading } = useSelectedContrat();
+  const contratsCount = contrats.length;
   const [paiements, setPaiements] = useState([]);
   const [reclamations, setReclamations] = useState([]);
   const [impayes, setImpayes] = useState([]);
@@ -27,11 +28,7 @@ function DashboardLocataire() {
     const load = async () => {
       setLoading(true);
       try {
-        const contratData = idLocataire ? await getContratsLocataire(idLocataire).catch(() => []) : [];
-        const list = Array.isArray(contratData) ? contratData : [];
-        setContrats(list);
-        const contratActif = list.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || list[0];
-        const idContrat = contratActif?.idContrat;
+        const idContrat = contratSelectionne?.idContrat;
         const [paiementData, reclamationData, impayeData] = await Promise.all([
           idContrat ? getPaiementsContrat(idContrat).catch(() => []) : Promise.resolve([]),
           idLocataire ? getReclamationsLocataire(idLocataire).catch(() => []) : Promise.resolve([]),
@@ -44,10 +41,10 @@ function DashboardLocataire() {
         setLoading(false);
       }
     };
-    load();
-  }, [user]);
+    if (!contratsLoading) load();
+  }, [user, contratSelectionne, contratsLoading]);
 
-  const contrat = useMemo(() => contrats.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || contrats[0] || null, [contrats]);
+  const contrat = contratSelectionne;
   const lot = contrat?.lot || {};
   const foyer = lot.foyer || {};
   const impaye = impayes.find((item) => String(item.contrat?.idContrat) === String(contrat?.idContrat));

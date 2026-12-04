@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getContratsLocataire } from "../../services/contratService";
+import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import { getPaiementsContrat, getImpayesEnCours } from "../../services/paiementService";
 import "./ContratLocataire.css";
 
@@ -17,7 +17,7 @@ const dateText = (value) => {
 function ContratLocataire() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [contrats, setContrats] = useState([]);
+  const { contratSelectionne, loading: contratsLoading } = useSelectedContrat();
   const [paiements, setPaiements] = useState([]);
   const [impayes, setImpayes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,34 +25,22 @@ function ContratLocataire() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const idLocataire = user?.id || user?.idUtilisateur;
       try {
-        const data = idLocataire ? await getContratsLocataire(idLocataire).catch(() => []) : [];
-        const list = Array.isArray(data) ? data : [];
-        setContrats(list);
-
-        const active = list.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || list[0];
-        if (active?.idContrat) {
-          const [paiementData, impayeData] = await Promise.all([
-            getPaiementsContrat(active.idContrat).catch(() => []),
-            getImpayesEnCours().catch(() => []),
-          ]);
-          setPaiements(Array.isArray(paiementData) ? paiementData : []);
-          setImpayes(Array.isArray(impayeData) ? impayeData : []);
-        } else {
-          setPaiements([]);
-          setImpayes([]);
-        }
+        const idContrat = contratSelectionne?.idContrat;
+        const [paiementData, impayeData] = await Promise.all([
+          idContrat ? getPaiementsContrat(idContrat).catch(() => []) : Promise.resolve([]),
+          getImpayesEnCours().catch(() => []),
+        ]);
+        setPaiements(Array.isArray(paiementData) ? paiementData : []);
+        setImpayes(Array.isArray(impayeData) ? impayeData : []);
       } finally {
         setLoading(false);
       }
     };
-    load();
-  }, [user]);
+    if (!contratsLoading) load();
+  }, [contratSelectionne, contratsLoading]);
 
-  const contrat = useMemo(() =>
-    contrats.find((item) => String(item.statut || "").toUpperCase() === "EN_COURS") || contrats[0] || null,
-  [contrats]);
+  const contrat = contratSelectionne;
 
   const lot = contrat?.lot || {};
   const foyer = lot.foyer || {};

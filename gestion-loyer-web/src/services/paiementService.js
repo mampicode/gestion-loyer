@@ -40,3 +40,8 @@ export const getPaiementsContrat = async (idContrat) => {
   return res.data;
 };
 
+export const validerPaiement = async (idPaiement) => {
+  const res = await axiosInstance.patch(`/paiements/${idPaiement}/valider`);
+  return res.data;
+};
+

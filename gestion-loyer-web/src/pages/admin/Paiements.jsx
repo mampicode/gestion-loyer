@@ -4,6 +4,7 @@ import {
 	getContrats,
 	createPaiement,
 	getPaiements,
+	validerPaiement,
 } from "../../services/paiementService";
 import { useToast } from "../../context/ToastContext";
 
@@ -480,7 +481,7 @@ function PaiementInterface() {
 	const [contrats, setContrats] = useState([]);
 	const [search, setSearch] = useState("");
 	const [modeFilter, setModeFilter] = useState("Tous les modes");
-	const [monthFilter, setMonthFilter] = useState("Novembre 2026");
+	const [monthFilter, setMonthFilter] = useState("Tous les mois");
 	const [page, setPage] = useState(1);
 	const [message, setMessage] = useState("");
 	const [submitting, setSubmitting] = useState(false);
@@ -686,6 +687,17 @@ function PaiementInterface() {
 			addToast(message, { appearance: "error" });
 		} finally {
 			setSubmitting(false);
+		}
+	};
+
+	const validerDeclaration = async (idPaiement) => {
+		try {
+			await validerPaiement(idPaiement);
+			addToast("Paiement validé avec succès.", { appearance: "success" });
+			await load();
+		} catch (error) {
+			const message = error?.response?.data?.message || "Impossible de valider ce paiement.";
+			addToast(message, { appearance: "error" });
 		}
 	};
 
@@ -1002,7 +1014,7 @@ function PaiementInterface() {
 									<td>
 										<span
 											className={`status-badge ${
-												row.statut === "ANNULE" ? "pending" : "valid"
+												row.statut === "ANNULE" ? "cancelled" : row.statut === "EN_ATTENTE" ? "pending" : "valid"
 											}`}
 										>
 											{row.statut === "ANNULE"
@@ -1013,12 +1025,19 @@ function PaiementInterface() {
 										</span>
 									</td>
 									<td className="actions-col">
-										<button
-											type="button"
-											className="payments-action-btn view"
-										>
-											Voir →
-										</button>
+										{row.statut === "EN_ATTENTE" ? (
+											<button
+												type="button"
+												className="payments-action-btn view"
+												onClick={() => validerDeclaration(row.id)}
+											>
+												Valider →
+											</button>
+										) : (
+											<button type="button" className="payments-action-btn view">
+												Voir →
+											</button>
+										)}
 									</td>
 								</tr>
 							))

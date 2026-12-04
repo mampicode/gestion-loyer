@@ -51,4 +51,9 @@ public class PaiementController {
     public Paiement annuler(@PathVariable Long id) {
         return paiementService.annuler(id);
     }
+
+    @PatchMapping("/{id}/valider")
+    public Paiement valider(@PathVariable Long id) {
+        return paiementService.valider(id);
+    }
 }

@@ -97,6 +97,12 @@ public class PaiementService {
         return paiementRepository.save(paiement);
     }
 
+    public Paiement valider(Long id) {
+        Paiement paiement = trouverParId(id);
+        paiement.setStatut("VALIDE");
+        return paiementRepository.save(paiement);
+    }
+
     private String periodeKey(Paiement paiement) {
         if (paiement == null) return null;
 

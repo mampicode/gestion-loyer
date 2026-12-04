@@ -6,6 +6,20 @@ import { getPaiementsContrat, getImpayesEnCours } from "../../services/paiementS
 import "./ContratLocataire.css";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
+const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+const periodKey = (periode) => {
+  if (!periode) return "";
+  const normalized = String(periode).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const match = normalized.match(/([a-z]+)\s+(\d{4})/);
+  if (match) {
+    const months = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+    const index = months.indexOf(match[1]);
+    if (index >= 0) return `${match[2]}-${String(index + 1).padStart(2, "0")}`;
+  }
+  const iso = normalized.match(/(\d{4})[-/](\d{1,2})/);
+  return iso ? `${iso[1]}-${iso[2].padStart(2, "0")}` : "";
+};
 
 const dateText = (value) => {
   if (!value) return "—";

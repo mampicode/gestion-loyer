@@ -140,6 +140,7 @@ function Dashboard() {
   }, []);
 
   const chartTotal = monthlySeries.reduce((sum, item) => sum + Number(item.value || 0), 0);
+  const chartMax = Math.max(...monthlySeries.map((item) => Number(item.value || 0)), 1);
 
   return (
     <div className="dashboard-page">
@@ -213,7 +214,7 @@ function Dashboard() {
                 <div className="bar-stack">
                   <div
                     className={`bar ${item.accent}`}
-                    style={{ height: `${Math.max(item.value * 14, 6)}px` }}
+                    style={{ height: `${item.value > 0 ? Math.max(8, (item.value / chartMax) * 118) : 0}px` }}
                     title={`${item.month}: ${item.value}k Ar`}
                   />
                 </div>

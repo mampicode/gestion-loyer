@@ -71,21 +71,17 @@ function DeclarerPaiementLocataire() {
     const start = contrat.dateDebut ? new Date(contrat.dateDebut) : new Date();
     if (Number.isNaN(start.getTime())) return [];
 
-    const now = new Date();
-    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const limit = new Date(cursor.getFullYear() + 10, cursor.getMonth(), 1);
 
-    while (cursor <= nextMonth) {
+    while (cursor <= limit) {
       const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
       const paid = paiements
         .filter((payment) => String(payment.statut || "VALIDE").toUpperCase() === "VALIDE" && periodKey(payment.periode) === key)
         .reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
 
       if (paid < montantLoyer - 0.009) {
-        if (cursor <= currentMonth || cursor.getTime() === nextMonth.getTime()) {
-          return [{ key, label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}` }];
-        }
+        return [{ key, label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}` }];
       }
 
       cursor.setMonth(cursor.getMonth() + 1);

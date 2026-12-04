@@ -15,11 +15,17 @@ public class PaiementService {
 
     private final PaiementRepository paiementRepository;
     private final ContratLocationRepository contratRepository;
+    private final EmailService emailService;
+    private final QuittancePdfService quittancePdfService;
 
     public PaiementService(PaiementRepository paiementRepository,
-                           ContratLocationRepository contratRepository) {
+                           ContratLocationRepository contratRepository,
+                           EmailService emailService,
+                           QuittancePdfService quittancePdfService) {
         this.paiementRepository = paiementRepository;
         this.contratRepository = contratRepository;
+        this.emailService = emailService;
+        this.quittancePdfService = quittancePdfService;
     }
 
     public Paiement enregistrer(Long idContrat, Paiement paiement) {
@@ -60,7 +66,11 @@ public class PaiementService {
         paiement.setNumeroQuittance("Q-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         paiement.setDateEmissionQuittance(new Date());
 
-        return paiementRepository.save(paiement);
+        Paiement enregistre = paiementRepository.save(paiement);
+        if ("VALIDE".equalsIgnoreCase(enregistre.getStatut())) {
+            envoyerConfirmation(enregistre);
+        }
+        return enregistre;
     }
 
     public List<Paiement> lister() {
@@ -100,7 +110,9 @@ public class PaiementService {
     public Paiement valider(Long id) {
         Paiement paiement = trouverParId(id);
         paiement.setStatut("VALIDE");
-        return paiementRepository.save(paiement);
+        Paiement valide = paiementRepository.save(paiement);
+        envoyerConfirmation(valide);
+        return valide;
     }
 
     private String periodeKey(Paiement paiement) {
@@ -147,5 +159,32 @@ public class PaiementService {
 
     private String formatMontant(double montant) {
         return java.text.NumberFormat.getNumberInstance(java.util.Locale.FRANCE).format(Math.round(montant * 100.0) / 100.0);
+    }
+
+    private void envoyerConfirmation(Paiement paiement) {
+        try {
+            if (paiement == null || paiement.getContrat() == null
+                    || paiement.getContrat().getLocataire() == null
+                    || paiement.getContrat().getLocataire().getUtilisateur() == null) {
+                return;
+            }
+
+            com.gestionloyer.model.Utilisateur utilisateur = paiement.getContrat().getLocataire().getUtilisateur();
+            if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
+                return;
+            }
+
+            byte[] pdf = quittancePdfService.generer(paiement);
+            emailService.sendPaymentConfirmationEmail(
+                    utilisateur.getEmail(),
+                    utilisateur.getPrenom(),
+                    utilisateur.getNom(),
+                    paiement.getNumeroQuittance(),
+                    pdf
+            );
+        } catch (Exception exception) {
+            System.err.println("E-mail/quittance non envoyé pour le paiement "
+                    + paiement.getIdPaiement() + " : " + exception.getMessage());
+        }
     }
 }

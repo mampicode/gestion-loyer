@@ -7,6 +7,7 @@ import {
 	validerPaiement,
 } from "../../services/paiementService";
 import { useToast } from "../../context/ToastContext";
+import PaymentReceiptModal from "../../components/PaymentReceiptModal";
 
 const DEFAULT_CONTRACTS = [
 	{
@@ -494,6 +495,8 @@ function PaiementInterface() {
 		reference: "",
 		noteInterne: "",
 	});
+	const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+	const [selectedPayment, setSelectedPayment] = useState(null);
 	const pageSize = 6;
 
 	const load = async () => {
@@ -1034,7 +1037,14 @@ function PaiementInterface() {
 												Valider →
 											</button>
 										) : (
-											<button type="button" className="payments-action-btn view">
+											<button
+												type="button"
+												className="payments-action-btn view"
+												onClick={() => {
+													setSelectedPayment(row);
+													setReceiptModalOpen(true);
+												}}
+											>
 												Voir →
 											</button>
 										)}
@@ -1088,6 +1098,17 @@ function PaiementInterface() {
 					</button>
 				</div>
 			</div>
+
+			{receiptModalOpen && (
+				<PaymentReceiptModal
+					open={receiptModalOpen}
+					payment={selectedPayment}
+					onClose={() => {
+						setReceiptModalOpen(false);
+						setSelectedPayment(null);
+					}}
+				/>
+			)}
 		</div>
 	);
 }

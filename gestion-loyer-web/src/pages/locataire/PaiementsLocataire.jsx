@@ -107,7 +107,7 @@ function PaiementsLocataire() {
     }
   };
 
-  const modeLabel = (mode) => ({ MOBILE_MONEY: "Mobile Money", VIREMENT: "Virement", ESPECES: "Espèces", CHEQUE: "Chèque" }[mode] || mode || "Virement");
+  const modeLabel = (mode) => ({ MOBILE_MONEY: "Mobile Money", ESPECES: "Espèces" }[mode] || "Espèces");
 
   useEffect(() => {
     if (!pendingPayment) return;

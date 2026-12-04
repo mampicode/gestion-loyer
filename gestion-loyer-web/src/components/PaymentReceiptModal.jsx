@@ -62,7 +62,7 @@ export default function PaymentReceiptModal({ open, payment, onClose }) {
 
         <div className="payment-receipt-details">
           <div><span>Période</span><strong>{details.periode || "Loyer mensuel"}</strong></div>
-          <div><span>Détails du paiement</span><strong>{details.modePaiement === "MOBILE_MONEY" ? "Mobile Money" : details.modePaiement === "VIREMENT" ? "Virement" : details.modePaiement === "CHEQUE" ? "Chèque" : "Espèces"}</strong></div>
+          <div><span>Détails du paiement</span><strong>{details.modePaiement === "MOBILE_MONEY" ? "Mobile Money" : "Espèces"}</strong></div>
           <div><span>Montant</span><strong>{money(details.montant)}</strong></div>
           <div><span>Statut</span><strong className="payment-receipt-status">Validé</strong></div>
         </div>

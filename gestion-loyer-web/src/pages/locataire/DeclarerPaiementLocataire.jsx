@@ -192,7 +192,7 @@ function DeclarerPaiementLocataire() {
   const selectedPeriod = periodOptions.find((option) => option.label === form.periode);
   const selectedReserved = selectedPeriod
     ? paiements
-        .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpper()) && periodKey(payment.periode) === selectedPeriod.key)
+        .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === selectedPeriod.key)
         .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
     : 0;
   const selectedRemaining = Math.max(0, montantLoyer - selectedReserved);
@@ -216,11 +216,11 @@ function DeclarerPaiementLocataire() {
             }}>{periodOptions.map((option) => <option key={option.key}>{option.label}</option>)}</select></label>
             <label>Montant payé (Ar) <span>*</span><input type="number" min="1" max={selectedRemaining || undefined} value={form.montant} onChange={(event) => setForm((previous) => ({ ...previous, montant: event.target.value }))} required />{selectedRemaining > 0 && <small>Reste disponible : {money(selectedRemaining)}</small>}</label>
             <label>Date du paiement <span>*</span><input type="date" value={form.datePaiement} onChange={(event) => setForm((previous) => ({ ...previous, datePaiement: event.target.value }))} required /></label>
-            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY">Mobile Money</option><option value="VIREMENT">Virement</option><option value="ESPECES">Espèces</option><option value="CHEQUE">Chèque</option></select></label>
+            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY">Mobile Money</option><option value="ESPECES">Espèces</option></select></label>
             <label className="locataire-declaration-full">Référence du paiement <span>*</span><input value={form.reference} onChange={(event) => setForm((previous) => ({ ...previous, reference: event.target.value }))} required /></label>
             <div className="locataire-declaration-upload locataire-declaration-full"><label>Justificatif (facultatif)</label><button type="button" onClick={() => fileInputRef.current?.click()}><strong>↑</strong> {justificatif ? justificatif.name : "Cliquez pour joindre votre justificatif"}</button><input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} hidden /><small>PDF, JPG ou PNG · 5 Mo maximum</small></div>
           </div>
-          <p class="locataire-declaration-hint">Cette déclaration ne déclenche pas directement de paiement en ligne.<br />Modes acceptés : Espèces • Mobile Money • Virement • Chèque</p>
+          <p className="locataire-declaration-hint">Cette déclaration ne déclenche pas directement de paiement en ligne.<br />Modes acceptés : Espèces • Mobile Money</p>
         </section>
 
         <aside className="locataire-declaration-summary"><h2>Votre situation</h2><div className="locataire-declaration-property"><strong>{foyer.nom || "Les Acacias"}</strong><span>{lot.numero ? `${lot.typeLot || "Appartement"} ${lot.numero}` : "Appartement A-204"}</span></div><div className="locataire-declaration-status-row"><span>Loyer de novembre</span><strong>{money(montantLoyer)}</strong></div><div className="locataire-declaration-status-row"><span>Montant validé</span><strong>{money(registered)}</strong></div><div className="locataire-declaration-status-row"><span>Reste à payer</span><strong>{money(solde)}</strong></div><div className="locataire-declaration-pending"><strong>En attente de validation</strong><p>Votre solde sera mis à jour uniquement après confirmation par le gestionnaire.</p></div></aside>

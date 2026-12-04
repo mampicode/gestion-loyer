@@ -85,7 +85,7 @@ function DashboardLocataire() {
         <div className="locataire-payment-history-header"><h2>Historique des paiements</h2><button type="button" onClick={() => navigate("/locataire/paiements")}>Tout voir <span>→</span></button></div>
         <div className="locataire-payment-table-wrap"><table className="locataire-payment-table"><thead><tr><th>Période</th><th>Date</th><th>Montant</th><th>Mode</th><th>Référence</th><th>Statut</th></tr></thead><tbody>
           {sortedPayments.length ? sortedPayments.slice(0, 6).map((paiement) => (
-            <tr key={paiement.idPaiement}><td>{paiement.periode || "Novembre 2026"}</td><td>{dateText(paiement.datePaiement)}</td><td><strong>{money(paiement.montant)}</strong></td><td>{paiement.modePaiement === "MOBILE_MONEY" ? "Mobile Money" : paiement.modePaiement === "VIREMENT" ? "Virement" : paiement.modePaiement === "CHEQUE" ? "Chèque" : "Espèces"}</td><td>{paiement.reference || `MM-${paiement.idPaiement}`}</td><td><span className="locataire-payment-status">Validé</span></td></tr>
+            <tr key={paiement.idPaiement}><td>{paiement.periode || "Novembre 2026"}</td><td>{dateText(paiement.datePaiement)}</td><td><strong>{money(paiement.montant)}</strong></td><td>{paiement.modePaiement === "MOBILE_MONEY" ? "Mobile Money" : "Espèces"}</td><td>{paiement.reference || `MM-${paiement.idPaiement}`}</td><td><span className="locataire-payment-status">Validé</span></td></tr>
           )) : <tr><td colSpan="6" className="locataire-payment-empty">Aucun paiement enregistré.</td></tr>}
         </tbody></table></div>
       </section>

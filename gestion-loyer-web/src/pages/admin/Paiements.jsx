@@ -389,8 +389,6 @@ function Paiements() {
 							>
 								<option value="ESPECES">Espèces</option>
 								<option value="MOBILE_MONEY">Mobile Money</option>
-								<option value="VIREMENT">Virement</option>
-								<option value="CHEQUE">Chèque</option>
 							</select>
 						</div>
 					</div>
@@ -422,7 +420,7 @@ function Paiements() {
 					</div>
 
 					<div className="payment-form-hint">
-						Modes acceptés : Espèces • Mobile Money • Virement • Chèque
+						Modes acceptés : Espèces • Mobile Money
 					</div>
 				</section>
 
@@ -540,7 +538,7 @@ function PaiementInterface() {
 					locataire: getLocataireName(contrat),
 					date: paiement.datePaiement,
 					montant: Number(paiement.montant || 0),
-					mode: paiement.modePaiement || "VIREMENT",
+					mode: paiement.modePaiement === "MOBILE_MONEY" ? "MOBILE_MONEY" : "ESPECES",
 					statut: String(paiement.statut || "VALIDE").toUpperCase(),
 					periode: paiement.periode || "Novembre 2026",
 				};
@@ -802,8 +800,6 @@ function PaiementInterface() {
 								>
 									<option value="ESPECES">Espèces</option>
 									<option value="MOBILE_MONEY">Mobile Money</option>
-									<option value="VIREMENT">Virement</option>
-									<option value="CHEQUE">Chèque</option>
 								</select>
 							</div>
 						</div>
@@ -834,7 +830,7 @@ function PaiementInterface() {
 							/>
 						</div>
 						<div className="payment-form-hint">
-							Modes acceptés : Espèces • Mobile Money • Virement • Chèque
+							Modes acceptés : Espèces • Mobile Money
 						</div>
 					</section>
 
@@ -893,8 +889,6 @@ function PaiementInterface() {
 	const modeLabel = (mode) => ({
 		ESPECES: "Espèces",
 		MOBILE_MONEY: "Mobile Money",
-		VIREMENT: "Virement",
-		CHEQUE: "Chèque",
 	}[mode] || mode);
 	const totalRegistered = paiements
 		.filter((item) => String(item.statut || "VALIDE").toUpperCase() === "VALIDE")
@@ -962,8 +956,6 @@ function PaiementInterface() {
 						<option>Tous les modes</option>
 						<option value="ESPECES">Espèces</option>
 						<option value="MOBILE_MONEY">Mobile Money</option>
-						<option value="VIREMENT">Virement</option>
-						<option value="CHEQUE">Chèque</option>
 					</select>
 				</div>
 				<div className="payments-select-wrap">

@@ -106,7 +106,7 @@ function Paiements() {
 		montant: "50000",
 		periode: "Novembre 2026",
 		datePaiement: "13 / 11 / 2026",
-		modePaiement: "MOBILE_MONEY",
+		modePaiement: "ESPECES",
 		reference: "MM-261113-092",
 		noteInterne: "Solde du loyer de novembre reçu par transfert.",
 	});
@@ -230,7 +230,7 @@ function Paiements() {
 			montant: String(selectedContract?.soldeActuel || 0),
 			periode: selectedContract?.periode || "Novembre 2026",
 			datePaiement: "13 / 11 / 2026",
-			modePaiement: "MOBILE_MONEY",
+			modePaiement: "ESPECES",
 			reference: selectedContract?.reference || "MM-261113-092",
 			noteInterne: "Solde du loyer de novembre reçu par transfert.",
 		});
@@ -390,7 +390,7 @@ function Paiements() {
 								className="payment-input"
 							>
 								<option value="ESPECES">Espèces</option>
-								<option value="MOBILE_MONEY">Mobile Money</option>
+								<option value="MOBILE_MONEY" disabled>Mobile Money — bientôt disponible</option>
 							</select>
 						</div>
 					</div>
@@ -491,7 +491,7 @@ function PaiementInterface() {
 		periode: "Novembre 2026",
 		montant: "",
 		datePaiement: "2026-11-13",
-		modePaiement: "MOBILE_MONEY",
+		modePaiement: "ESPECES",
 		reference: "",
 		noteInterne: "",
 	});
@@ -631,7 +631,7 @@ function PaiementInterface() {
 			periode: "Novembre 2026",
 			montant: "",
 			datePaiement: new Date().toISOString().slice(0, 10),
-			modePaiement: "MOBILE_MONEY",
+			modePaiement: "ESPECES",
 			reference: `MM-${new Date()
 				.toISOString()
 				.slice(2, 10)
@@ -814,7 +814,7 @@ function PaiementInterface() {
 									className="payment-input"
 								>
 									<option value="ESPECES">Espèces</option>
-									<option value="MOBILE_MONEY">Mobile Money</option>
+									<option value="MOBILE_MONEY" disabled>Mobile Money — bientôt disponible</option>
 								</select>
 							</div>
 						</div>

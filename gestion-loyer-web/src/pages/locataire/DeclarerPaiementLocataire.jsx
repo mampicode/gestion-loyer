@@ -38,7 +38,7 @@ function DeclarerPaiementLocataire() {
     periode: "Novembre 2026",
     montant: "50000",
     datePaiement: "2026-11-13",
-    modePaiement: "MOBILE_MONEY",
+    modePaiement: "ESPECES",
     reference: "MM-261113-092",
   });
 
@@ -69,26 +69,29 @@ function DeclarerPaiementLocataire() {
     if (!contrat) return [];
 
     const start = contrat.dateDebut ? new Date(contrat.dateDebut) : new Date();
-    const end = contrat.dateFin ? new Date(contrat.dateFin) : new Date();
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+    if (Number.isNaN(start.getTime())) return [];
 
-    const options = [];
+    const now = new Date();
+    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
-    const last = new Date(Math.max(end.getTime(), new Date().getTime()));
 
-    while (cursor <= last) {
+    while (cursor <= nextMonth) {
       const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
-      const reserved = paiements
-        .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === key)
+      const paid = paiements
+        .filter((payment) => String(payment.statut || "VALIDE").toUpperCase() === "VALIDE" && periodKey(payment.periode) === key)
         .reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
 
-      if (reserved < montantLoyer - 0.009) {
-        options.push({ key, label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}` });
+      if (paid < montantLoyer - 0.009) {
+        if (cursor <= currentMonth || cursor.getTime() === nextMonth.getTime()) {
+          return [{ key, label: `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}` }];
+        }
       }
+
       cursor.setMonth(cursor.getMonth() + 1);
     }
 
-    return options;
+    return [];
   }, [contrat, paiements, montantLoyer]);
 
   useEffect(() => {
@@ -141,7 +144,18 @@ function DeclarerPaiementLocataire() {
           .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === selectedPeriod.key)
           .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
       : 0;
+    const selectedValidated = selectedPeriod
+      ? paiements
+          .filter((payment) => String(payment.statut || "VALIDE").toUpperCase() === "VALIDE" && periodKey(payment.periode) === selectedPeriod.key)
+          .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+      : 0;
+    const selectedPending = selectedPeriod
+      ? paiements
+          .filter((payment) => String(payment.statut || "").toUpperCase() === "EN_ATTENTE" && periodKey(payment.periode) === selectedPeriod.key)
+          .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+      : 0;
     const selectedRemaining = Math.max(0, montantLoyer - selectedReserved);
+    const selectedPeriodRemainder = Math.max(0, montantLoyer - selectedValidated);
     if (!selectedPeriod || selectedRemaining <= 0) {
       setMessage("Cette période est déjà payée en totalité. Choisissez un mois suivant.");
       return;
@@ -195,7 +209,40 @@ function DeclarerPaiementLocataire() {
         .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()) && periodKey(payment.periode) === selectedPeriod.key)
         .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
     : 0;
+  const selectedValidated = selectedPeriod
+    ? paiements
+        .filter((payment) => String(payment.statut || "VALIDE").toUpperCase() === "VALIDE" && periodKey(payment.periode) === selectedPeriod.key)
+        .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+    : 0;
+  const selectedPending = selectedPeriod
+    ? paiements
+        .filter((payment) => String(payment.statut || "").toUpperCase() === "EN_ATTENTE" && periodKey(payment.periode) === selectedPeriod.key)
+        .reduce((sum, payment) => sum + Number(payment.montant || 0), 0)
+    : 0;
   const selectedRemaining = Math.max(0, montantLoyer - selectedReserved);
+  const selectedPeriodRemainder = Math.max(0, montantLoyer - selectedValidated);
+
+  const latestPayment = paiements
+    .filter((payment) => !["ANNULE", "ANNULÉ"].includes(String(payment.statut || "").toUpperCase()))
+    .slice()
+    .sort((a, b) => {
+      const dateA = new Date(a.dateCreation || a.datePaiement || 0).getTime();
+      const dateB = new Date(b.dateCreation || b.datePaiement || 0).getTime();
+      if (dateB !== dateA) return dateB - dateA;
+      return Number(b.idPaiement || 0) - Number(a.idPaiement || 0);
+    })[0] || null;
+
+  const latestPeriodKey = latestPayment ? periodKey(latestPayment.periode) : "";
+  const latestPeriodPayments = latestPeriodKey
+    ? paiements.filter((payment) => periodKey(payment.periode) === latestPeriodKey)
+    : [];
+  const latestValidated = latestPeriodPayments
+    .filter((payment) => String(payment.statut || "VALIDE").toUpperCase() === "VALIDE")
+    .reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
+  const latestPending = latestPeriodPayments
+    .filter((payment) => String(payment.statut || "").toUpperCase() === "EN_ATTENTE")
+    .reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
+  const latestPeriodRemainder = Math.max(0, montantLoyer - latestValidated);
 
   return (
     <div className="locataire-declaration-page">
@@ -216,14 +263,39 @@ function DeclarerPaiementLocataire() {
             }}>{periodOptions.map((option) => <option key={option.key}>{option.label}</option>)}</select></label>
             <label>Montant payé (Ar) <span>*</span><input type="number" min="1" max={selectedRemaining || undefined} value={form.montant} onChange={(event) => setForm((previous) => ({ ...previous, montant: event.target.value }))} required />{selectedRemaining > 0 && <small>Reste disponible : {money(selectedRemaining)}</small>}</label>
             <label>Date du paiement <span>*</span><input type="date" value={form.datePaiement} onChange={(event) => setForm((previous) => ({ ...previous, datePaiement: event.target.value }))} required /></label>
-            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY">Mobile Money</option><option value="ESPECES">Espèces</option></select></label>
+            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY" disabled>Mobile Money — bientôt disponible</option><option value="ESPECES">Espèces</option></select></label>
             <label className="locataire-declaration-full">Référence du paiement <span>*</span><input value={form.reference} onChange={(event) => setForm((previous) => ({ ...previous, reference: event.target.value }))} required /></label>
             <div className="locataire-declaration-upload locataire-declaration-full"><label>Justificatif (facultatif)</label><button type="button" onClick={() => fileInputRef.current?.click()}><strong>↑</strong> {justificatif ? justificatif.name : "Cliquez pour joindre votre justificatif"}</button><input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} hidden /><small>PDF, JPG ou PNG · 5 Mo maximum</small></div>
           </div>
           <p className="locataire-declaration-hint">Cette déclaration ne déclenche pas directement de paiement en ligne.<br />Modes acceptés : Espèces • Mobile Money</p>
         </section>
 
-        <aside className="locataire-declaration-summary"><h2>Votre situation</h2><div className="locataire-declaration-property"><strong>{foyer.nom || "Les Acacias"}</strong><span>{lot.numero ? `${lot.typeLot || "Appartement"} ${lot.numero}` : "Appartement A-204"}</span></div><div className="locataire-declaration-status-row"><span>Loyer de novembre</span><strong>{money(montantLoyer)}</strong></div><div className="locataire-declaration-status-row"><span>Montant validé</span><strong>{money(registered)}</strong></div><div className="locataire-declaration-status-row"><span>Reste à payer</span><strong>{money(solde)}</strong></div><div className="locataire-declaration-pending"><strong>En attente de validation</strong><p>Votre solde sera mis à jour uniquement après confirmation par le gestionnaire.</p></div></aside>
+        <aside className="locataire-declaration-summary">
+          <h2>Votre situation</h2>
+          <div className="locataire-declaration-property">
+            <strong>{foyer.nom || "Les Acacias"}</strong>
+            <span>{lot.numero ? `${lot.typeLot || "Appartement"} ${lot.numero}` : "Appartement A-204"}</span>
+          </div>
+          <div className="locataire-declaration-status-row"><span>Loyer de {latestPayment?.periode || (selectedPeriod ? selectedPeriod.label : form.periode)}</span><strong>{money(montantLoyer)}</strong></div>
+          <div className="locataire-declaration-status-row"><span>Montant validé</span><strong>{money(latestValidated)}</strong></div>
+          <div className="locataire-declaration-status-row"><span>Reste à payer</span><strong>{money(latestPeriodRemainder)}</strong></div>
+          {latestPending > 0 ? (
+            <div className="locataire-declaration-pending">
+              <strong>En attente de validation</strong>
+              <p>{money(latestPending)} sont déclarés. Votre solde sera mis à jour uniquement après confirmation par le gestionnaire.</p>
+            </div>
+          ) : latestPeriodRemainder === 0 ? (
+            <div className="locataire-declaration-pending">
+              <strong>Période soldée</strong>
+              <p>Le loyer de cette période est entièrement validé.</p>
+            </div>
+          ) : (
+            <div className="locataire-declaration-pending">
+              <strong>Paiement à déclarer</strong>
+              <p>Il reste {money(latestPeriodRemainder)} à régler pour cette période.</p>
+            </div>
+          )}
+        </aside>
 
         <div className="locataire-declaration-actions"><button type="button" onClick={() => navigate("/locataire/paiements")}>Annuler</button><button type="submit" disabled={submitting}>{submitting ? "Envoi…" : "Envoyer la déclaration"} {!submitting && <span>→</span>}</button></div>
       </form>

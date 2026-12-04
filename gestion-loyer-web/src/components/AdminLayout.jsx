@@ -100,15 +100,7 @@ function AdminLayout() {
               }
             >
               <span className="sidebar-item-icon">
-                {item.label === "Vue d'ensemble" && "▣"}
-                {item.label === "Foyers & lots" && "▤"}
-                {item.label === "Contrats" && "▣"}
-                {item.label === "Paiements" && "◫"}
-                {item.label === "Impayés" && "△"}
-                {item.label === "Réclamations" && "◍"}
-                {item.label === "Locataires" && "◌"}
-                {item.label === "Rapports" && "▥"}
-                {item.label === "Lots" && "▦"}
+                <AdminMenuIcon label={item.label} />
               </span>
               <span>{item.label}</span>
             </Link>
@@ -117,11 +109,19 @@ function AdminLayout() {
 
         <div className="sidebar-footer">
           <button type="button" className="sidebar-utility" onClick={toggleTheme} aria-label="Changer le thème">
-            <span className="utility-icon">☼</span>
+            <span className="utility-icon">
+              {theme === "light" ? (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" /></svg>
+              )}
+            </span>
             {theme === "light" ? "Mode sombre" : "Mode clair"}
           </button>
           <button type="button" className="sidebar-utility logout" onClick={() => setDialogOpen(true)}>
-            <span className="utility-icon">↪</span>
+            <span className="utility-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M15 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5" /></svg>
+            </span>
             Déconnexion
           </button>
         </div>
@@ -178,6 +178,49 @@ function AdminLayout() {
       <ChatbotWidget />
     </div>
   );
+}
+
+function AdminMenuIcon({ label }) {
+  const iconProps = {
+    viewBox: "0 0 24 24",
+    width: 19,
+    height: 19,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  if (label === "Vue d'ensemble") {
+    return <svg {...iconProps}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
+  }
+  if (label === "Foyers & lots") {
+    return <svg {...iconProps}><path d="M3 21V9l9-6 9 6v12" /><path d="M7 21v-7h10v7M9 10h6" /></svg>;
+  }
+  if (label === "Contrats") {
+    return <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16h16V8z" /><path d="M14 2v6h6M8 12h8M8 16h8" /></svg>;
+  }
+  if (label === "Paiements") {
+    return <svg {...iconProps}><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>;
+  }
+  if (label === "Impayés") {
+    return <svg {...iconProps}><path d="M10.3 3.7 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>;
+  }
+  if (label === "Réclamations") {
+    return <svg {...iconProps}><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /><path d="M8 9h8M8 13h5" /></svg>;
+  }
+  if (label === "Inscription locataire") {
+    return <svg {...iconProps}><circle cx="9" cy="8" r="4" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6" /></svg>;
+  }
+  if (label === "Rapports") {
+    return <svg {...iconProps}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /><path d="M4 10l6-6 6 9 6-7" /></svg>;
+  }
+  if (label === "Lots") {
+    return <svg {...iconProps}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 3v18M15 3v18" /></svg>;
+  }
+  return null;
 }
 
 export default AdminLayout;

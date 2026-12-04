@@ -67,6 +67,25 @@ function ContratLocataire() {
     ? `au plus tard le ${dateText(contrat.dateFin).replace(/^0/, "").replace(/\bjanvier\b/i, "5 janvier")}`
     : `au plus tard le 5 de chaque mois`;
 
+  const duePeriodLabel = (() => {
+    const start = contrat?.dateDebut ? new Date(contrat.dateDebut) : new Date();
+    const cursor = Number.isNaN(start.getTime()) ? new Date() : new Date(start.getFullYear(), start.getMonth(), 1);
+
+    for (let index = 0; index < 120; index += 1) {
+      const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+      const paidForPeriod = paiements
+        .filter((item) => String(item.statut || "VALIDE").toUpperCase() === "VALIDE" && periodKey(item.periode) === key)
+        .reduce((sum, item) => sum + Number(item.montant || 0), 0);
+
+      if (paidForPeriod < montantLoyer - 0.009) {
+        return `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}`;
+      }
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+
+    return "PÉRIODE SOLDÉE";
+  })();
+
   return (
     <div className="locataire-contract-page">
       <div className="locataire-contract-heading">
@@ -113,9 +132,9 @@ function ContratLocataire() {
             </div>
 
             <div className="locataire-contract-solde">
-              <span>SOLDE DE NOVEMBRE</span>
+              <span>SOLDE DE {duePeriodLabel.toUpperCase()}</span>
               <strong>{money(solde)}</strong>
-              <small>Échéance dépassée de 8 jours</small>
+              <small>Situation calculée selon les paiements validés</small>
               <button type="button" onClick={() => navigate("/locataire/paiements/declarer")}>Déclarer un paiement <span>→</span></button>
             </div>
           </aside>

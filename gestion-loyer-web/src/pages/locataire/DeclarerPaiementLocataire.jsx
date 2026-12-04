@@ -34,12 +34,14 @@ function DeclarerPaiementLocataire() {
   const [justificatif, setJustificatif] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const today = new Date();
+  const initialPeriode = `${monthNames[today.getMonth()]} ${today.getFullYear()}`;
   const [form, setForm] = useState({
-    periode: "Novembre 2026",
+    periode: initialPeriode,
     montant: "50000",
     datePaiement: "2026-11-13",
     modePaiement: "ESPECES",
-    reference: "MM-261113-092",
+    reference: "",
   });
 
   const { contratSelectionne, loading: contratsLoading } = useSelectedContrat();
@@ -124,6 +126,12 @@ function DeclarerPaiementLocataire() {
     setJustificatif(file);
   };
 
+  const generateEspacesReference = () => {
+    const now = new Date();
+    const date = now.toISOString().slice(2, 10).replace(/-/g, "");
+    return `ESP-${date}-${String(Date.now()).slice(-4)}`;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!contrat?.idContrat) {
@@ -168,7 +176,7 @@ function DeclarerPaiementLocataire() {
         datePaiement: form.datePaiement,
         modePaiement: form.modePaiement,
         periode: form.periode,
-        reference: form.reference,
+        reference: generateEspacesReference(),
         statut: "EN_ATTENTE",
       });
       const idLocataire = user?.id || user?.idUtilisateur;
@@ -259,8 +267,23 @@ function DeclarerPaiementLocataire() {
             }}>{periodOptions.map((option) => <option key={option.key}>{option.label}</option>)}</select></label>
             <label>Montant payé (Ar) <span>*</span><input type="number" min="1" max={selectedRemaining || undefined} value={form.montant} onChange={(event) => setForm((previous) => ({ ...previous, montant: event.target.value }))} required />{selectedRemaining > 0 && <small>Reste disponible : {money(selectedRemaining)}</small>}</label>
             <label>Date du paiement <span>*</span><input type="date" value={form.datePaiement} onChange={(event) => setForm((previous) => ({ ...previous, datePaiement: event.target.value }))} required /></label>
-            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => setForm((previous) => ({ ...previous, modePaiement: event.target.value }))}><option value="MOBILE_MONEY" disabled>Mobile Money — bientôt disponible</option><option value="ESPECES">Espèces</option></select></label>
-            <label className="locataire-declaration-full">Référence du paiement <span>*</span><input value={form.reference} onChange={(event) => setForm((previous) => ({ ...previous, reference: event.target.value }))} required /></label>
+            <label>Mode de paiement <span>*</span><select value={form.modePaiement} onChange={(event) => {
+              const mode = event.target.value;
+              setForm((previous) => ({
+                ...previous,
+                modePaiement: mode,
+                reference: mode === "ESPECES" ? generateEspacesReference() : "",
+              }));
+            }}><option value="ESPECES">Espèces</option><option value="MOBILE_MONEY">Mobile Money</option></select></label>
+            <label className="locataire-declaration-full">Référence du paiement <span>*</span>
+              <input
+                value={form.reference}
+                onChange={(event) => setForm((previous) => ({ ...previous, reference: event.target.value }))}
+                placeholder={form.modePaiement === "MOBILE_MONEY" ? "Exemple : 29021090472107" : "Générée automatiquement"}
+                disabled={form.modePaiement === "ESPECES"}
+                required
+              />
+            </label>
             <div className="locataire-declaration-upload locataire-declaration-full"><label>Justificatif (facultatif)</label><button type="button" onClick={() => fileInputRef.current?.click()}><strong>↑</strong> {justificatif ? justificatif.name : "Cliquez pour joindre votre justificatif"}</button><input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} hidden /><small>PDF, JPG ou PNG · 5 Mo maximum</small></div>
           </div>
           <p className="locataire-declaration-hint">Cette déclaration ne déclenche pas directement de paiement en ligne.<br />Modes acceptés : Espèces • Mobile Money</p>

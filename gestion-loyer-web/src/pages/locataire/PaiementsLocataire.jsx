@@ -18,6 +18,21 @@ const dateText = (value) => {
     : date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 };
 
+const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+const periodKey = (periode) => {
+  if (!periode) return "";
+  const normalized = String(periode).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const match = normalized.match(/([a-z]+)\s+(\d{4})/);
+  if (match) {
+    const months = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+    const index = months.indexOf(match[1]);
+    if (index >= 0) return `${match[2]}-${String(index + 1).padStart(2, "0")}`;
+  }
+  const iso = normalized.match(/(\d{4})[-/](\d{1,2})/);
+  return iso ? `${iso[1]}-${iso[2].padStart(2, "0")}` : "";
+};
+
 function PaiementsLocataire() {
   const { user } = useAuth();
   const location = useLocation();
@@ -31,7 +46,8 @@ function PaiementsLocataire() {
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({ periode: "Novembre 2026", montant: "", datePaiement: new Date().toISOString().slice(0, 10), modePaiement: "MOBILE_MONEY", reference: "" });
+  const currentMonthLabel = `${["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"][new Date().getMonth()]} ${new Date().getFullYear()}`;
+  const [form, setForm] = useState({ periode: currentMonthLabel, montant: "", datePaiement: new Date().toISOString().slice(0, 10), modePaiement: "MOBILE_MONEY", reference: "" });
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [currentPayment, setCurrentPayment] = useState(null);
   const [pendingPayment, setPendingPayment] = useState(location.state?.declarationPending ? location.state.payment : null);
@@ -57,7 +73,26 @@ function PaiementsLocataire() {
   const validPayments = paiements.filter((item) => String(item.statut || "VALIDE").toUpperCase() === "VALIDE");
   const totalPaid = validPayments.reduce((sum, item) => sum + Number(item.montant || 0), 0);
   const impaye = impayes.find((item) => String(item.contrat?.idContrat) === String(contrat?.idContrat));
-  const solde = impaye?.montantDu != null ? Number(impaye.montantDu) : Math.max(0, montantLoyer - totalPaid);
+  const start = contrat?.dateDebut ? new Date(contrat.dateDebut) : new Date();
+  const cursor = Number.isNaN(start.getTime()) ? new Date() : new Date(start.getFullYear(), start.getMonth(), 1);
+  let duePeriodLabel = "Période à déterminer";
+  let duePaid = 0;
+
+  for (let index = 0; index < 120; index += 1) {
+    const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+    const paidForPeriod = validPayments
+      .filter((item) => periodKey(item.periode) === key)
+      .reduce((sum, item) => sum + Number(item.montant || 0), 0);
+
+    if (paidForPeriod < montantLoyer - 0.009) {
+      duePeriodLabel = `${monthNames[cursor.getMonth()]} ${cursor.getFullYear()}`;
+      duePaid = paidForPeriod;
+      break;
+    }
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+
+  const solde = Math.max(0, montantLoyer - duePaid);
 
   const filtered = useMemo(() => paiements.filter((item) => {
     if (annee === "Toutes les années") return true;
@@ -147,7 +182,7 @@ function PaiementsLocataire() {
 
       <div className="locataire-paiements-metrics">
         <div><span>Total réglé en 2026</span><strong>{money(totalPaid)}</strong><small>{validPayments.length} paiements validés</small></div>
-        <div><span>Reste à payer</span><strong>{money(solde)}</strong><small>Loyer de novembre 2026</small></div>
+        <div><span>Reste à payer</span><strong>{money(solde)}</strong><small>Loyer de {duePeriodLabel}</small></div>
         <div><span>Loyer mensuel</span><strong>{money(montantLoyer)}</strong><small>{contrat ? `Échéance le ${dateText(contrat.dateFin)}` : "Aucun contrat actif"}</small></div>
       </div>
 
@@ -159,7 +194,7 @@ function PaiementsLocataire() {
           <table className="locataire-paiements-table"><thead><tr><th>Période</th><th>Date</th><th>Montant</th><th>Mode</th><th>Référence</th><th>Statut</th></tr></thead><tbody>
             {visible.length ? visible.map((paiement) => {
               const statut = String(paiement.statut || "VALIDE").toUpperCase();
-              return <tr key={paiement.idPaiement}><td>{paiement.periode || "Novembre 2026"}</td><td>{dateText(paiement.datePaiement)}</td><td><strong>{money(paiement.montant)}</strong></td><td>{modeLabel(paiement.modePaiement)}</td><td>{paiement.reference || `PAY-${paiement.idPaiement}`}</td><td><span className={`locataire-paiement-status ${statut === "EN_ATTENTE" ? "pending" : ""}`}>{statut === "EN_ATTENTE" ? "En attente" : statut === "ANNULE" ? "Annulé" : "Validé"}</span></td></tr>;
+              return <tr key={paiement.idPaiement}><td>{paiement.periode || currentMonthLabel}</td><td>{dateText(paiement.datePaiement)}</td><td><strong>{money(paiement.montant)}</strong></td><td>{modeLabel(paiement.modePaiement)}</td><td>{paiement.reference || `PAY-${paiement.idPaiement}`}</td><td><span className={`locataire-paiement-status ${statut === "EN_ATTENTE" ? "pending" : ""}`}>{statut === "EN_ATTENTE" ? "En attente" : statut === "ANNULE" ? "Annulé" : "Validé"}</span></td></tr>;
             }) : <tr><td colSpan="6" className="locataire-paiements-empty">Aucun paiement trouvé.</td></tr>}
           </tbody></table>
         </div>

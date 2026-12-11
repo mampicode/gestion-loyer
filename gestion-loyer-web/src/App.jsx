@@ -7,6 +7,8 @@ import DashboardLocataire from "./pages/locataire/DashboardLocataire";
 import AdminLayout from "./components/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import "./index.css";
+import "./responsive.css";
+import "./dark-theme.css";
 import Register from "./pages/auth/Register";
 import ResetPassword from "./pages/auth/ResetPassword";
 import ForgotPassword from "./pages/auth/ForgotPassword";

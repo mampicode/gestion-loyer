@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { getNotifications, markNotificationRead } from "../services/notificationService";
+import { useMemo, useState } from "react";
+import { useNotifications } from "../context/NotificationContext";
 
 function dateLabel(value) {
   if (!value) return "Date inconnue";
@@ -10,42 +9,17 @@ function dateLabel(value) {
 }
 
 export default function NotificationsCenter() {
-  const { user } = useAuth();
-  const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("TOUTES");
-  const [loading, setLoading] = useState(true);
+  const { notifications, unreadCount, loading, markRead, markAllRead } = useNotifications();
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const id = user?.id || user?.idUtilisateur;
-      const data = await getNotifications(id);
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch {
-      setNotifications([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { load(); }, [user]);
-
-  const unread = notifications.filter((item) => item.lu !== "O").length;
   const visible = useMemo(() => notifications.filter((item) => {
     if (filter === "NON_LUES") return item.lu !== "O";
     if (filter === "LUES") return item.lu === "O";
     return true;
   }).sort((a, b) => new Date(b.dateEnvoi || 0) - new Date(a.dateEnvoi || 0)), [notifications, filter]);
 
-  const markRead = async (item) => {
-    if (item.lu === "O") return;
-    await markNotificationRead(item.idNotification).catch(() => null);
-    setNotifications((current) => current.map((notification) => notification.idNotification === item.idNotification ? { ...notification, lu: "O" } : notification));
-  };
-
-  const markAllRead = async () => {
-    await Promise.all(notifications.filter((item) => item.lu !== "O").map((item) => markNotificationRead(item.idNotification).catch(() => null)));
-    setNotifications((current) => current.map((item) => ({ ...item, lu: "O" })));
+  const markItemRead = async (item) => {
+    if (item.lu !== "O") await markRead(item.idNotification);
   };
 
   return (
@@ -54,10 +28,10 @@ export default function NotificationsCenter() {
         <div>
           <h1 style={{ margin: 0, fontSize: 24, color: "#0f172a" }}>Centre de notifications</h1>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 13 }}>
-            {unread} notification{unread > 1 ? "s" : ""} non lue{unread > 1 ? "s" : ""}
+            {unreadCount} notification{unreadCount > 1 ? "s" : ""} non lue{unreadCount > 1 ? "s" : ""}
           </p>
         </div>
-        {unread > 0 && <button type="button" onClick={markAllRead} style={{ border: 0, borderRadius: 6, background: "#147d80", color: "#fff", padding: "9px 14px", cursor: "pointer" }}>Tout marquer comme lu</button>}
+        {unreadCount > 0 && <button type="button" onClick={markAllRead} style={{ border: 0, borderRadius: 6, background: "#147d80", color: "#fff", padding: "9px 14px", cursor: "pointer" }}>Tout marquer comme lu</button>}
       </div>
 
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -74,7 +48,7 @@ export default function NotificationsCenter() {
         ) : visible.map((item) => {
           const unreadItem = item.lu !== "O";
           return (
-            <article key={item.idNotification} onClick={() => markRead(item)} style={{ position: "relative", background: unreadItem ? "#ffffff" : "#f8fafc", border: "1px solid #e2e8f0", borderLeft: `4px solid ${unreadItem ? "#147d80" : "#cbd5e1"}`, borderRadius: 8, padding: "14px 42px 14px 16px", cursor: unreadItem ? "pointer" : "default" }}>
+            <article key={item.idNotification} onClick={() => markItemRead(item)} style={{ position: "relative", background: unreadItem ? "#ffffff" : "#f8fafc", border: "1px solid #e2e8f0", borderLeft: `4px solid ${unreadItem ? "#147d80" : "#cbd5e1"}`, borderRadius: 8, padding: "14px 42px 14px 16px", cursor: unreadItem ? "pointer" : "default" }}>
               {unreadItem && <span aria-label="Non lue" style={{ position: "absolute", right: 14, top: 15, width: 7, height: 7, borderRadius: "50%", background: "#ef4444" }} />}
               <strong style={{ display: "block", color: "#1e293b", fontSize: 13, marginBottom: 5 }}>{item.titre || "Notification"}</strong>
               <p style={{ margin: 0, color: "#64748b", fontSize: 12, lineHeight: 1.5 }}>{item.message || "Aucun détail disponible."}</p>

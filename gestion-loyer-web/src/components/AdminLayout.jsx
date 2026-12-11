@@ -3,9 +3,9 @@ import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useTheme } from "../context/ThemeContext";
 import { useToast } from "../context/ToastContext";
+import { useNotifications } from "../context/NotificationContext";
 import logo from "../assets/logo-akany-flm.png";
 import ConfirmationDialog from "./ConfirmationDialog";
-import { getNotifications } from "../services/notificationService";
 import NotificationPopover from "./NotificationPopover";
 import ChatbotWidget from "./ChatbotWidget";
 
@@ -13,9 +13,9 @@ function AdminLayout() {
   const { user, logoutUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { addToast } = useToast();
+  const { unreadCount } = useNotifications();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,15 +61,6 @@ function AdminLayout() {
   ];
 
   const userName = `${user?.prenom ?? "Marie"} ${user?.nom ?? "Kouamé"}`.trim();
-
-  useEffect(() => {
-    const id = user?.id || user?.idUtilisateur;
-    if (!id) return;
-    getNotifications(id).then((data) => setNotifications(Array.isArray(data) ? data : [])).catch(() => setNotifications([]));
-  }, [user]);
-
-  const unreadCount = notifications.filter((item) => item.lu !== "O").length;
-  const recentNotifications = notifications.slice().sort((a, b) => new Date(b.dateEnvoi || 0) - new Date(a.dateEnvoi || 0)).slice(0, 3);
 
   return (
     <div className="app-layout">
@@ -138,7 +129,7 @@ function AdminLayout() {
           <div className="topbar-actions">
             <div className="topbar-popover-wrap">
               <button type="button" className="icon-button" aria-label="Recherche" aria-expanded={searchOpen} onClick={() => { setSearchOpen((value) => !value); setNotificationsOpen(false); }}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="topbar-icon-svg"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 16L21 21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="topbar-icon-svg"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 16L21 21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
               {searchOpen && <div className="topbar-popover search-popover"><input autoFocus type="search" placeholder="Rechercher une page..." onChange={(event) => { const value = event.target.value.toLowerCase(); const match = navItems.find((item) => item.label.toLowerCase().includes(value)); if (match && value) window.requestAnimationFrame(() => {}); }} /><div className="popover-links">{navItems.map((item) => <Link key={item.to} to={item.to} onClick={() => setSearchOpen(false)}>{item.label}</Link>)}</div></div>}
             </div>

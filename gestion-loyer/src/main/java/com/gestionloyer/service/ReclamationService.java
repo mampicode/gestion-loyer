@@ -17,13 +17,16 @@ public class ReclamationService {
     private final ReclamationRepository reclamationRepository;
     private final LocataireRepository locataireRepository;
     private final LotRepository lotRepository;
+    private final NotificationService notificationService;
 
     public ReclamationService(ReclamationRepository reclamationRepository,
                               LocataireRepository locataireRepository,
-                              LotRepository lotRepository) {
+                              LotRepository lotRepository,
+                              NotificationService notificationService) {
         this.reclamationRepository = reclamationRepository;
         this.locataireRepository = locataireRepository;
         this.lotRepository = lotRepository;
+        this.notificationService = notificationService;
     }
 
     public Reclamation creer(Long idLocataire, Long idLot, Reclamation reclamation) {
@@ -38,7 +41,13 @@ public class ReclamationService {
         }
 
         reclamation.setStatut("OUVERTE");
-        return reclamationRepository.save(reclamation);
+        Reclamation sauvegarde = reclamationRepository.save(reclamation);
+        notificationService.envoyerAuxAdministrateurs(
+            "Nouvelle réclamation",
+            reclamation.getTitre() == null ? "Un locataire a signalé un problème." : reclamation.getTitre(),
+            "RECLAMATION"
+        );
+        return sauvegarde;
     }
 
     public List<Reclamation> lister() {
@@ -56,6 +65,15 @@ public class ReclamationService {
         if ("RESOLUE".equalsIgnoreCase(statut)) {
             r.setDateResolution(new Date());
         }
-        return reclamationRepository.save(r);
+        Reclamation sauvegarde = reclamationRepository.save(r);
+        if (r.getLocataire() != null && r.getLocataire().getUtilisateur() != null) {
+            notificationService.envoyer(
+                r.getLocataire().getUtilisateur().getIdUtilisateur(),
+                "Mise à jour de votre réclamation",
+                "Votre réclamation est maintenant : " + r.getStatut(),
+                "RECLAMATION"
+            );
+        }
+        return sauvegarde;
     }
 }

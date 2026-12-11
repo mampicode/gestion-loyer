@@ -45,4 +45,28 @@ public class NotificationService {
         notif.setLu("O");
         return notificationRepository.save(notif);
     }
+
+    public void envoyerAuxAdministrateurs(String titre, String message, String typeNotif) {
+        for (Utilisateur utilisateur : utilisateurRepository.findAll()) {
+            if (utilisateur.getRole() != null
+                    && "ADMIN".equalsIgnoreCase(utilisateur.getRole().getLibelle())) {
+                envoyer(utilisateur.getIdUtilisateur(), titre, message, typeNotif);
+            }
+        }
+    }
+
+    public void notifyPaymentConfirmation(Utilisateur utilisateur, com.gestionloyer.model.Paiement paiement) {
+        if (utilisateur == null || utilisateur.getIdUtilisateur() == null || paiement == null) return;
+        envoyer(
+            utilisateur.getIdUtilisateur(),
+            "Paiement confirmé",
+            "Votre paiement de " + formatMontant(paiement.getMontant()) + " a été validé.",
+            "PAIEMENT"
+        );
+    }
+
+    private String formatMontant(Double montant) {
+        if (montant == null) return "0 Ar";
+        return java.text.NumberFormat.getNumberInstance(java.util.Locale.FRANCE).format(Math.round(montant * 100.0) / 100.0) + " Ar";
+    }
 }

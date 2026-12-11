@@ -17,15 +17,18 @@ public class PaiementService {
     private final ContratLocationRepository contratRepository;
     private final EmailService emailService;
     private final QuittancePdfService quittancePdfService;
+    private final NotificationService notificationService;
 
     public PaiementService(PaiementRepository paiementRepository,
                            ContratLocationRepository contratRepository,
                            EmailService emailService,
-                           QuittancePdfService quittancePdfService) {
+                           QuittancePdfService quittancePdfService,
+                           NotificationService notificationService) {
         this.paiementRepository = paiementRepository;
         this.contratRepository = contratRepository;
         this.emailService = emailService;
         this.quittancePdfService = quittancePdfService;
+        this.notificationService = notificationService;
     }
 
     public Paiement enregistrer(Long idContrat, Paiement paiement) {
@@ -69,6 +72,12 @@ public class PaiementService {
         Paiement enregistre = paiementRepository.save(paiement);
         if ("VALIDE".equalsIgnoreCase(enregistre.getStatut())) {
             envoyerConfirmation(enregistre);
+        } else if ("EN_ATTENTE".equalsIgnoreCase(enregistre.getStatut())) {
+            notificationService.envoyerAuxAdministrateurs(
+                "Nouvelle déclaration de paiement",
+                "Un locataire a déclaré un paiement de " + formatMontant(enregistre.getMontant()) + " Ar.",
+                "PAIEMENT"
+            );
         }
         return enregistre;
     }
@@ -182,6 +191,7 @@ public class PaiementService {
                     paiement.getNumeroQuittance(),
                     pdf
             );
+            notificationService.notifyPaymentConfirmation(utilisateur, paiement);
         } catch (Exception exception) {
             System.err.println("E-mail/quittance non envoyé pour le paiement "
                     + paiement.getIdPaiement() + " : " + exception.getMessage());

@@ -1,11 +1,27 @@
 import { createContext, useContext, useState } from "react";
 
+const normalizeUser = (user) => {
+  if (!user) return null;
+  const rawRole = String(user.role || user.roleUtilisateur || "").toUpperCase();
+  return {
+    ...user,
+    id: user.id ?? user.idUtilisateur ?? null,
+    role: rawRole.includes("LOC") ? "LOCATAIRE" : rawRole.includes("ADMIN") ? "ADMIN" : rawRole,
+  };
+};
+
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("user");
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    try {
+      return normalizeUser(JSON.parse(saved));
+    } catch {
+      localStorage.removeItem("user");
+      return null;
+    }
   });
 
   const loginUser = (userData) => {
@@ -15,7 +31,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("token", token);
     }
 
-    const normalizedUser = userData?.user || userData;
+    const normalizedUser = normalizeUser(userData?.user || userData);
     setUser(normalizedUser);
     localStorage.setItem("user", JSON.stringify(normalizedUser));
   };

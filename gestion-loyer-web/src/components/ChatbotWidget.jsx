@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { sendChatMessage } from "../services/chatService";
+import logo from "../assets/akani-chatbot-logo.svg";
 import "../styles/chatbot.css";
 
 export default function ChatbotWidget() {
@@ -11,7 +12,7 @@ export default function ChatbotWidget() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "Bonjour ! Je suis l’assistant Akany FLM. Comment puis-je vous aider ?",
+      content: "Bonjour ! Je suis AkanI. Comment puis-je vous aider ?",
     },
   ]);
   const endRef = useRef(null);
@@ -58,16 +59,16 @@ export default function ChatbotWidget() {
   return (
     <>
       {open && (
-        <section className="akany-chatbot-panel" role="dialog" aria-label="Assistant Akany FLM">
+        <section className="akany-chatbot-panel" role="dialog" aria-label="Assistant AkanI">
           <header className="akany-chatbot-header">
             <div>
-              <span className="akany-chatbot-avatar">A</span>
+              <img className="akany-chatbot-avatar" src={logo} alt="Logo AkanI" />
               <div>
-                <strong>Assistant Akany</strong>
-                <small>Propulsé par DeepSeek</small>
+                <strong>AkanI</strong>
+                <small>Assistant intelligent</small>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer le chatbot">×</button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer AkanI">×</button>
           </header>
 
           <div className="akany-chatbot-messages">
@@ -103,9 +104,13 @@ export default function ChatbotWidget() {
         type="button"
         className="akany-chatbot-button"
         onClick={() => setOpen((value) => !value)}
-        aria-label={open ? "Fermer l’assistant" : "Ouvrir l’assistant"}
+        aria-label={open ? "Fermer AkanI" : "Ouvrir AkanI"}
       >
-        {open ? "×" : "AI"}
+        {open ? (
+          "×"
+        ) : (
+          <img src={logo} alt="AkanI" />
+        )}
       </button>
     </>
   );

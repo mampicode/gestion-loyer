@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getFoyers, searchFoyers, deleteFoyer } from "../../services/foyerService";
 import { getLots } from "../../services/lotService";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
+import ActionIcon from "../../components/ActionIcon";
 
 function Foyers() {
 	const navigate = useNavigate();
@@ -120,7 +121,8 @@ function Foyers() {
 						className="foyer-primary-btn"
 						onClick={() => navigate("/admin/foyers/nouveau")}
 					>
-						+ Nouveau foyer
+						<ActionIcon name="home" />
+						<span>Nouveau foyer</span>
 					</button>
 				</div>
 

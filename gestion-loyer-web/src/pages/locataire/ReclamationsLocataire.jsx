@@ -7,6 +7,7 @@ import { getReclamationsLocataire, createReclamation } from "../../services/recl
 import { uploadDocument } from "../../services/locataireService";
 import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import "./ReclamationsLocataire.css";
+import ActionIcon from "../../components/ActionIcon";
 
 const dateText = (value) => {
   if (!value) return "—";
@@ -157,7 +158,7 @@ function ReclamationsLocataire() {
 
   return (
     <div className="locataire-reclamations-page">
-      <div className="locataire-reclamations-heading"><div><h1>Mes réclamations</h1><p>Signalez un problème et suivez son traitement, étape par étape.</p></div><button type="button" onClick={() => { setMessage(""); setNewOpen(true); }}>+ Signaler un problème</button></div>
+      <div className="locataire-reclamations-heading"><div><h1>Mes réclamations</h1><p>Signalez un problème et suivez son traitement, étape par étape.</p></div><button type="button" onClick={() => { setMessage(""); setNewOpen(true); }}><ActionIcon name="complaint" /><span>Signaler un problème</span></button></div>
 
       {message && <div className="locataire-reclamation-message" role="status">{message}</div>}
 

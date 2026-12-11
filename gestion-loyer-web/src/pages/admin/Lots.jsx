@@ -3,6 +3,7 @@ import { getFoyers } from "../../services/foyerService";
 import { getLots, createLot, updateLot, deleteLot } from "../../services/lotService";
 import { useToast } from "../../context/ToastContext";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
+import ActionIcon from "../../components/ActionIcon";
 
 const emptyLot = { typeLot: "Appartement", superficie: "", loyer: "", idFoyer: "" };
 
@@ -110,7 +111,7 @@ function Lots() {
     <div className="lots-page">
       <div className="lots-header">
         <div><h1>Lots</h1><p>Gérez les appartements, studios et chambres de vos foyers.</p></div>
-        <button type="button" className="lots-primary" onClick={openCreate}>+ Nouveau lot</button>
+        <button type="button" className="lots-primary" onClick={openCreate}><ActionIcon name="lot" /><span>Nouveau lot</span></button>
       </div>
 
       {notice && <div className="lots-notice" role="status">{notice}</div>}

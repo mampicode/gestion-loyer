@@ -7,6 +7,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useToast } from "../../context/ToastContext";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
+import ActionIcon from "../../components/ActionIcon";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -104,8 +105,9 @@ function FoyerDetail() {
             Modifier
           </button>
           {String(foyer.typeFoyer || "").toUpperCase() !== "MAISON" && (
-            <button onClick={() => setShowForm(!showForm)} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#0d9488", color: "#fff", cursor: "pointer", fontWeight: 600 }}>
-              + Ajouter un lot
+            <button onClick={() => setShowForm(!showForm)} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#0d9488", color: "#fff", cursor: "pointer", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <ActionIcon name="lot" />
+              <span>Ajouter un lot</span>
             </button>
           )}
         </div>

@@ -5,6 +5,7 @@ import { getLocataires, getUtilisateurs } from "../../services/locataireService"
 import { useToast } from "../../context/ToastContext";
 import "../../styles/compte-cree.css";
 import "../../styles/tenant-registration.css";
+import ActionIcon from "../../components/ActionIcon";
 
 const initialForm = {
   prenom: "",
@@ -425,7 +426,8 @@ function LocatairesPage() {
             setInviteOpen(true);
           }}
         >
-          + Inviter un locataire
+          <ActionIcon name="tenant" />
+          <span>Inviter un locataire</span>
         </button>
       </div>
       <div className="users-summary-grid">

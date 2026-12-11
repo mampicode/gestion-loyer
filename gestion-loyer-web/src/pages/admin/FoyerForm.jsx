@@ -6,6 +6,7 @@ import MapPicker from "../../components/MapPicker";
 import AddressAutocomplete from "../../components/AddressAutocomplete";
 import { useToast } from "../../context/ToastContext";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
+import ActionIcon from "../../components/ActionIcon";
 
 function FoyerForm() {
   const { id } = useParams();
@@ -209,7 +210,7 @@ function FoyerForm() {
             {!showLotDraft ? (
               <>
                 <p>Créez les appartements, studios ou chambres après l’enregistrement du foyer.</p>
-                <button type="button" className="foyer-lot-button" onClick={() => setShowLotDraft(true)}>+ Préparer un premier lot</button>
+                <button type="button" className="foyer-lot-button" onClick={() => setShowLotDraft(true)}><ActionIcon name="lot" /><span>Préparer un premier lot</span></button>
               </>
             ) : (
               <div className="lot-draft-form">

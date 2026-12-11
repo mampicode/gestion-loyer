@@ -8,6 +8,7 @@ import {
 } from "../../services/paiementService";
 import { useToast } from "../../context/ToastContext";
 import PaymentReceiptModal from "../../components/PaymentReceiptModal";
+import ActionIcon from "../../components/ActionIcon";
 
 const DEFAULT_CONTRACTS = [
 	{
@@ -468,7 +469,8 @@ function Paiements() {
 					Annuler
 				</button>
 				<button type="submit" className="payment-submit-btn" form="payment-form-shell" onClick={handleSubmit}>
-					Valider l’encaissement →
+					<ActionIcon name="payment" />
+					<span>Enregistrer un paiement</span>
 				</button>
 			</div>
 		</div>
@@ -894,7 +896,7 @@ function PaiementInterface() {
 						className="payment-submit-btn"
 						disabled={submitting}
 					>
-						{submitting ? "Validation…" : "Valider l’encaissement →"}
+						<ActionIcon name="payment" /> Valider l’encaissement
 					</button>
 				</div>
 			</div>
@@ -921,7 +923,8 @@ function PaiementInterface() {
 					className="payments-primary-btn"
 					onClick={openCreate}
 				>
-					+ Enregistrer un paiement
+					<ActionIcon name="payment" />
+					<span>Enregistrer un paiement</span>
 				</button>
 			</div>
 			{message && <div className="payment-message">{message}</div>}

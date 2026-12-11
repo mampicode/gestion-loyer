@@ -4,6 +4,7 @@ import { getLots, getLotsLibres } from "../../services/lotService";
 import { getLocataires } from "../../services/locataireService";
 import { getFoyers } from "../../services/foyerService";
 import { useToast } from "../../context/ToastContext";
+import ActionIcon from "../../components/ActionIcon";
 
 const emptyForm = {
 	idLocataire: "",
@@ -463,6 +464,7 @@ function Contrats() {
 						className="contract-submit-btn"
 						disabled={submitting}
 					>
+						<ActionIcon name="contract" />
 						{submitting ? "Création…" : "Créer le contrat →"}
 					</button>
 				</div>
@@ -495,7 +497,8 @@ function Contrats() {
 					className="contracts-primary"
 					onClick={openCreate}
 				>
-					+ Nouveau contrat
+					<ActionIcon name="contract" />
+					<span>Nouveau contrat</span>
 				</button>
 			</div>
 			{message && (

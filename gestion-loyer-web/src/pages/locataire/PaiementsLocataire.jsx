@@ -7,6 +7,7 @@ import { useToast } from "../../context/ToastContext";
 import { useSelectedContrat } from "../../context/ContratLocataireContext";
 import "./PaiementsLocataire.css";
 import PaymentReceiptModal from "../../components/PaymentReceiptModal";
+import ActionIcon from "../../components/ActionIcon";
 
 const money = (value) => `${Number(value || 0).toLocaleString("fr-FR")} Ar`;
 
@@ -169,7 +170,7 @@ function PaiementsLocataire() {
 
   return (
     <div className="locataire-paiements-page">
-      <div className="locataire-paiements-heading"><div><h1>Mes paiements</h1><p>Consultez vos règlements et le solde de votre loyer.</p></div><button type="button" className="locataire-declare-button" onClick={openDeclaration}>+ Déclarer un paiement</button></div>
+      <div className="locataire-paiements-heading"><div><h1>Mes paiements</h1><p>Consultez vos règlements et le solde de votre loyer.</p></div><button type="button" className="locataire-declare-button" onClick={openDeclaration}><ActionIcon name="payment" /><span>Déclarer un paiement</span></button></div>
 
       {message && <div className="locataire-paiements-message" role="status">{message}</div>}
       {pendingPayment && (

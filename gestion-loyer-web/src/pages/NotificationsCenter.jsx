@@ -10,7 +10,7 @@ function dateLabel(value) {
 
 export default function NotificationsCenter() {
   const [filter, setFilter] = useState("TOUTES");
-  const { notifications, unreadCount, loading, markRead, markAllRead } = useNotifications();
+  const { notifications, unreadCount, loading, error, refreshNotifications, markRead, markAllRead } = useNotifications();
 
   const visible = useMemo(() => notifications.filter((item) => {
     if (filter === "NON_LUES") return item.lu !== "O";
@@ -43,6 +43,11 @@ export default function NotificationsCenter() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12 }}>
         {loading ? (
           <div style={{ gridColumn: "1 / -1", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 24, color: "#64748b" }}>Chargement des notifications...</div>
+        ) : error ? (
+          <div style={{ gridColumn: "1 / -1", background: "#fff", border: "1px solid #fecaca", borderRadius: 8, padding: 24, color: "#b91c1c", display: "grid", gap: 12, justifyItems: "start" }}>
+            <span>{error}</span>
+            <button type="button" onClick={refreshNotifications} style={{ border: 0, borderRadius: 6, background: "#147d80", color: "#fff", padding: "8px 12px", cursor: "pointer" }}>Réessayer</button>
+          </div>
         ) : visible.length === 0 ? (
           <div style={{ gridColumn: "1 / -1", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 24, color: "#64748b" }}>Aucune notification à afficher.</div>
         ) : visible.map((item) => {

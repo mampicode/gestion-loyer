@@ -8,6 +8,7 @@ export function NotificationProvider({ children }) {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const requestInProgress = useRef(false);
 
   const refreshNotifications = useCallback(async () => {
@@ -19,8 +20,11 @@ export function NotificationProvider({ children }) {
     try {
       const data = await getNotifications(id);
       setNotifications(Array.isArray(data) ? data : []);
-    } catch {
-      setNotifications([]);
+      setError("");
+    } catch (loadError) {
+      setError(loadError?.response?.status === 404
+        ? "Le service des notifications est indisponible."
+        : "Impossible de charger les notifications pour le moment.");
     } finally {
       setLoading(false);
       requestInProgress.current = false;
@@ -82,6 +86,7 @@ export function NotificationProvider({ children }) {
       notifications,
       unreadCount,
       loading,
+      error,
       refreshNotifications,
       markRead,
       markAllRead,

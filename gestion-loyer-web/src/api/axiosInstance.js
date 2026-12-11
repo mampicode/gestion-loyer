@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://192.168.0.108:8080/api";
+const apiHost = window.location.hostname || "localhost";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || `http://${apiHost}:8080/api`;
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -24,17 +25,7 @@ axiosInstance.interceptors.request.use((config) => {
 
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const status = error?.response?.status;
-
-    if (status === 401 || status === 403) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      window.location.href = "/login";
-    }
-
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 export default axiosInstance;

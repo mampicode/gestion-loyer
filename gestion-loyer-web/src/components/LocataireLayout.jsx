@@ -10,6 +10,7 @@ import { getContratsLocataire } from "../services/contratService";
 import { ContratLocataireProvider, useSelectedContrat } from "../context/ContratLocataireContext";
 import "../styles/selection-contrat.css";
 import ChatbotWidget from "./ChatbotWidget";
+import LocataireMenuIcon from "./LocataireMenuIcon";
 
 function LocataireLayoutContent() {
   const { user, logoutUser } = useAuth();
@@ -24,10 +25,10 @@ function LocataireLayoutContent() {
   const { contrats, contratSelectionne, choisirContrat, loading: contratsLoading } = useSelectedContrat();
 
   const navItems = [
-    { to: "/locataire", label: "Mon espace", icon: "▣" },
-    { to: "/locataire/paiements", label: "Mes paiements", icon: "▣" },
-    { to: "/locataire/contrat", label: "Mon contrat", icon: "▤" },
-    { to: "/locataire/reclamations", label: "Réclamations", icon: "▱" },
+    { to: "/locataire", label: "Mon espace", icon: "dashboard" },
+    { to: "/locataire/paiements", label: "Mes paiements", icon: "payments" },
+    { to: "/locataire/contrat", label: "Mon contrat", icon: "contract" },
+    { to: "/locataire/reclamations", label: "Réclamations", icon: "complaints" },
   ];
 
   const firstName = user?.prenom || "Aicha";
@@ -69,13 +70,27 @@ function LocataireLayoutContent() {
         <nav className="sidebar-menu">
           {navItems.map((item) => (
             <Link key={item.to} to={item.to} className={location.pathname === item.to ? "sidebar-item active" : "sidebar-item"}>
-              <span className="sidebar-item-icon">{item.icon}</span><span>{item.label}</span>
+              <span className="sidebar-item-icon"><LocataireMenuIcon name={item.icon} /></span><span>{item.label}</span>
             </Link>
           ))}
         </nav>
         <div className="sidebar-footer">
-          <button type="button" className="sidebar-utility" onClick={toggleTheme}><span className="utility-icon">☼</span>{theme === "light" ? "Mode sombre" : "Mode clair"}</button>
-          <button type="button" className="sidebar-utility logout" onClick={() => setDialogOpen(true)}><span className="utility-icon">↪</span>Déconnexion</button>
+          <button type="button" className="sidebar-utility" onClick={toggleTheme}>
+            <span className="utility-icon">
+              {theme === "light" ? (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" /></svg>
+              )}
+            </span>
+            {theme === "light" ? "Mode sombre" : "Mode clair"}
+          </button>
+          <button type="button" className="sidebar-utility logout" onClick={() => setDialogOpen(true)}>
+            <span className="utility-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M15 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5" /></svg>
+            </span>
+            Déconnexion
+          </button>
         </div>
       </aside>
       <main className="main-shell">
